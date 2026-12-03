@@ -14,6 +14,10 @@
 }
 
 .variantPrimary {
+  --button-bg: var(--ccs-brand-primary);
+  --button-color: var(--ccs-text-on-brand);
+  --button-hover: var(--ccs-brand-primary-hover);
+  --button-hover-color: var(--ccs-text-on-brand);
   background-color: var(--ccs-brand-primary);
   color: var(--ccs-text-on-brand);
   border: var(--ccs-border-width-thin) solid transparent;
@@ -21,13 +25,19 @@
 
 .variantPrimary:hover:not(:disabled) {
   background-color: var(--ccs-brand-primary-hover);
+  color: var(--ccs-text-on-brand);
 }
 
 .variantPrimary:active:not(:disabled) {
   background-color: var(--ccs-brand-primary-active);
+  color: var(--ccs-text-on-brand);
 }
 
 .variantSecondary {
+  --button-bg: transparent;
+  --button-color: var(--ccs-brand-primary);
+  --button-hover: var(--ccs-brand-secondary-hover-bg);
+  --button-hover-color: var(--ccs-brand-primary);
   background-color: transparent;
   color: var(--ccs-brand-primary);
   border: var(--ccs-border-width-medium) solid var(--ccs-border-secondary);
@@ -35,9 +45,14 @@
 
 .variantSecondary:hover:not(:disabled) {
   background-color: var(--ccs-brand-secondary-hover-bg);
+  color: var(--ccs-brand-primary);
 }
 
 .variantGhost {
+  --button-bg: transparent;
+  --button-color: var(--ccs-text-primary);
+  --button-hover: var(--ccs-surface-muted);
+  --button-hover-color: var(--ccs-text-primary);
   background-color: transparent;
   color: var(--ccs-text-primary);
   border: var(--ccs-border-width-thin) solid transparent;
@@ -45,9 +60,14 @@
 
 .variantGhost:hover:not(:disabled) {
   background-color: var(--ccs-surface-muted);
+  color: var(--ccs-text-primary);
 }
 
 .variantDanger {
+  --button-bg: var(--ccs-action-danger-bg);
+  --button-color: var(--ccs-action-danger-fg);
+  --button-hover: var(--ccs-action-danger-hover-bg);
+  --button-hover-color: var(--ccs-text-on-brand);
   background-color: var(--ccs-action-danger-bg);
   color: var(--ccs-action-danger-fg);
   border: var(--ccs-border-width-thin) solid var(--ccs-action-danger-border);
@@ -55,6 +75,8 @@
 
 .variantDanger:hover:not(:disabled) {
   background-color: var(--ccs-action-danger-hover-bg);
+  color: var(--ccs-text-on-brand);
+  border-color: var(--ccs-action-danger-hover-bg);
 }
 
 .button[data-status="success"],

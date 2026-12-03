@@ -39,9 +39,9 @@
   --ccs-brand-secondary-hover-bg: var(--ccs-raw-secondary-hover-bg);
 
   --ccs-action-danger-bg: var(--ccs-raw-critical-tint);
-  --ccs-action-danger-fg: var(--ccs-raw-critical);
+  --ccs-action-danger-fg: var(--ccs-raw-critical-fg);
   --ccs-action-danger-border: var(--ccs-raw-critical);
-  --ccs-action-danger-hover-bg: var(--ccs-raw-critical-bg);
+  --ccs-action-danger-hover-bg: var(--ccs-raw-critical-fg);
 
   /* Mantine Scale Shades */
   --ccs-teal-0: var(--ccs-raw-teal-0);
