@@ -226,10 +226,22 @@ def test_portal_departments_complaints_and_tracking(client, db, monkeypatch):
     class FakeRouter:
         has_keys = True
 
-        def generate(self, *, messages, system_prompt=None, **kwargs):
+        def generate(self, *, messages, system_prompt=None, response_schema=None, **kwargs):
             captured_prompts.append(str(messages[0]["content"]))
+            props = (response_schema or {}).get("properties", {})
+            if "category" in props:
+                payload = {
+                    "category": "pipe_leak",
+                    "severity": "Critical",
+                    "recommendations": [
+                        "Shut off main water distribution valve immediately",
+                        "Dispatch emergency water repair team to Nile St",
+                    ],
+                }
+            else:
+                payload = {"consistent": True, "reason": "Matches water"}
             return ProviderResponse(
-                text=json.dumps({"consistent": True, "reason": "Matches water"}),
+                text=json.dumps(payload),
                 provider="groq",
                 model="llama-3.1-8b-instant",
             )
@@ -281,13 +293,13 @@ def test_portal_departments_complaints_and_tracking(client, db, monkeypatch):
     assert fail_resp.status_code == 503
     assert fail_resp.json()["error"]["retryable"] is True
 
-    # Tracking lookup by ticket_code and neutral 404 for unknown/malformed IDs
+    # Tracking lookup by ticket_code (background triage moved Received -> Pending) and neutral 404
     track_ok = client.get(f"/api/v1/tracking/{ticket_code}")
     assert track_ok.status_code == 200
     t_body = track_ok.json()
     assert t_body["ticket_id"] == ticket_code
-    assert t_body["status"] == "Received"
-    assert t_body["category"] is None
+    assert t_body["status"] == "Pending"
+    assert t_body["category"] == "pipe_leak"
     assert t_body["department"] == "water"
 
     miss_1 = client.get("/api/v1/tracking/ZZZZZZZZ")

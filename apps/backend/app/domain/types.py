@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import secrets
 from typing import Annotated, Any, Final, Literal, NewType, NoReturn, TypedDict
 from typing import assert_never as _assert_never
 
@@ -75,6 +77,9 @@ ChatStage = Literal[
     "handoff",
     "cancelled",
 ]
+
+TICKET_CODE_ALPHABET: Final[str] = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+TICKET_CODE_REGEX: Final[re.Pattern[str]] = re.compile(r"^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$")
 
 COST_TIER_RANK: Final[dict[CostTier, int]] = {
     "free": 0,
@@ -276,6 +281,11 @@ def coerce_error_code(raw: str) -> ErrorCodeStr:
     return ErrorCodeStr(cleaned)
 
 
+def generate_ticket_code() -> str:
+    """Generate a collision-resistant 8-character TicketCode (no 0/O or 1/I/L)."""
+    return "".join(secrets.choice(TICKET_CODE_ALPHABET) for _ in range(8))
+
+
 def coerce_ticket_code(raw: str) -> TicketCode:
     """Wrap a non-empty ticket identifier into a nominal TicketCode."""
     cleaned = raw.strip().upper()
@@ -333,10 +343,13 @@ __all__ = [
     "SeverityLevel",
     "SourceDict",
     "StaffRole",
+    "TICKET_CODE_ALPHABET",
+    "TICKET_CODE_REGEX",
     "TicketCode",
     "TicketLifecycleStatus",
     "assert_never",
     "coerce_error_code",
     "coerce_ticket_code",
     "cost_tier_rank",
+    "generate_ticket_code",
 ]

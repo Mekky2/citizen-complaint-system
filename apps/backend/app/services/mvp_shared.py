@@ -10,11 +10,11 @@ from typing import Final
 
 from sqlalchemy.orm import Session, selectinload
 
+from app.domain.types import TICKET_CODE_ALPHABET, TICKET_CODE_REGEX
 from app.models.enums import Severity, TicketStatus
 from app.models.ticket import Ticket
 
-TICKET_CODE_ALPHABET: Final[str] = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
-TICKET_CODE_RE: Final[re.Pattern[str]] = re.compile(r"^[2-9A-HJ-KM-NP-Z]{8}$")
+TICKET_CODE_RE: Final[re.Pattern[str]] = TICKET_CODE_REGEX
 _BIDI_CONTROLS_RE: Final[re.Pattern[str]] = re.compile(
     r"[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]"
 )

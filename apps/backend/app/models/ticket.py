@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
+from app.domain.types import generate_ticket_code
 from app.models.enums import MediaType, Severity, TicketStatus, pg_enum
 from app.models.mixins import TimestampMixin, UpdatedAtMixin, UUIDPKMixin
 
@@ -16,6 +17,10 @@ class Ticket(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     __table_args__ = (
         CheckConstraint("lat BETWEEN -90 AND 90", name="tickets_lat_check"),
         CheckConstraint("lng BETWEEN -180 AND 180", name="tickets_lng_check"),
+        CheckConstraint(
+            "ticket_code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$'",
+            name="ck_tickets_ticket_code_format",
+        ),
     )
 
     citizen_id: Mapped[uuid.UUID] = mapped_column(
@@ -40,7 +45,9 @@ class Ticket(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     address: Mapped[str | None] = mapped_column(Text)
     governorate: Mapped[str | None] = mapped_column(Text)
     city: Mapped[str | None] = mapped_column(Text)
-    ticket_code: Mapped[str | None] = mapped_column(Text, unique=True)
+    ticket_code: Mapped[str] = mapped_column(
+        Text, unique=True, nullable=False, default=generate_ticket_code
+    )
     needs_manual_review: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )

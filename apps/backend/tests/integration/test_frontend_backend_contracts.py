@@ -6,8 +6,11 @@ import json
 import uuid
 from datetime import UTC, datetime
 
+import pytest
+import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 
 from app.ai.providers.base import ProviderResponse
 from app.ai.router import KeyUsageMatrix
@@ -169,9 +172,21 @@ def test_portal_and_all_staff_endpoint_contracts(
     class _ContractStubRouter:
         has_keys = True
 
-        def generate(self, **kwargs):
+        def generate(self, *, response_schema=None, **kwargs):
+            props = (response_schema or {}).get("properties", {})
+            if "category" in props:
+                payload = {
+                    "category": "pothole",
+                    "severity": "High",
+                    "recommendations": [
+                        "Place warning cones around the intersection hazard",
+                        "Dispatch asphalt patching team for surface repair",
+                    ],
+                }
+            else:
+                payload = {"consistent": True, "reason": "ok"}
             return ProviderResponse(
-                text=json.dumps({"consistent": True, "reason": "ok"}),
+                text=json.dumps(payload),
                 provider="gemini",
                 model="gemini-3.5-flash-lite",
                 tokens_in=15,
@@ -205,6 +220,8 @@ def test_portal_and_all_staff_endpoint_contracts(
     tracked = TrackingResponseOut.model_validate(track_resp.json())
     assert tracked.ticket_id == created.ticket_id
     assert tracked.department == "roads"
+    assert tracked.status == "Pending"
+    assert tracked.category == "pothole"
 
     # 3. Prepare scoped staff accounts & a pending Roads ticket
     roads_team = _create_team(db, "roads")
@@ -378,3 +395,86 @@ def test_portal_and_all_staff_endpoint_contracts(
     assert confirm_resp.status_code == 200
     final_detail = TicketDetailOut.model_validate(confirm_resp.json())
     assert final_detail.status == "Done"
+
+    # Ticket model auto-generates a valid 8-char ticket_code when omitted, and Postgres enforces NOT NULL + format
+    auto_ticket = Ticket(
+        citizen_id=citizen.id,
+        department_id=roads_dept.id,
+        category_id=pothole_cat.id,
+        severity=Severity.medium,
+        status=TicketStatus.awaiting_approval,
+        description="Ticket created without explicit ticket_code",
+        lat=30.05,
+        lng=31.24,
+        recommendations=[],
+        created_at=datetime.now(UTC),
+    )
+    db.add(auto_ticket)
+    db.commit()
+    db.refresh(auto_ticket)
+    try:
+        assert auto_ticket.ticket_code is not None
+        assert len(auto_ticket.ticket_code) == 8
+        auto_detail = client.get(
+            f"/api/v1/staff/tickets/{auto_ticket.ticket_code}",
+            headers=auth_headers(roads_rev_token),
+        )
+        assert auto_detail.status_code == 200
+        TicketDetailOut.model_validate(auto_detail.json())
+        assert client.get(f"/api/v1/tracking/{auto_ticket.ticket_code}").status_code == 200
+
+        # Submitted portal ticket is visible in staff queue after background triage
+        all_roads = client.get("/api/v1/staff/tickets", headers=auth_headers(roads_rev_token)).json()
+        assert any(row["ticket_id"] == created.ticket_id and row["status"] == "Pending" for row in all_roads)
+    finally:
+        db.delete(auto_ticket)
+        db.commit()
+
+    # Postgres rejects raw INSERT with NULL ticket_code (NOT NULL + CHECK enforced)
+    with pytest.raises(IntegrityError):
+        db.execute(
+            sa.text(
+                "INSERT INTO tickets (id, citizen_id, department_id, description, lat, lng, ticket_code) "
+                "VALUES (:id, :cid, :did, 'raw null check', 30.0, 31.0, NULL)"
+            ),
+            {"id": uuid.uuid4(), "cid": citizen.id, "did": roads_dept.id},
+        )
+        db.flush()
+    db.rollback()
+
+    # Background triage failure falls back cleanly to Pending + needs_manual_review=True
+    class _TriageFailureRouter:
+        has_keys = True
+
+        def generate(self, *, response_schema=None, **kwargs):
+            props = (response_schema or {}).get("properties", {})
+            if "category" in props:
+                raise RuntimeError("synthetic triage outage")
+            return ProviderResponse(
+                text=json.dumps({"consistent": True, "reason": "ok"}),
+                provider="gemini",
+                model="gemini-3.5-flash-lite",
+            )
+
+    monkeypatch.setattr(rt.gateway, "router", _TriageFailureRouter())
+    fallback_resp = client.post(
+        "/api/v1/complaints",
+        json={
+            "authority": "roads",
+            "description": "Collapsed curb stones near the pedestrian crossing.",
+            "location": {"lat": 30.0444, "lon": 31.2357},
+            "citizen": {"name": "Tarek Hassan", "national_id": "29406150103456"},
+            "attachments": [],
+        },
+    )
+    assert fallback_resp.status_code == 201
+    fallback_code = fallback_resp.json()["ticket_id"]
+    fallback_detail = client.get(
+        f"/api/v1/staff/tickets/{fallback_code}",
+        headers=auth_headers(roads_rev_token),
+    )
+    assert fallback_detail.status_code == 200
+    fb_body = TicketDetailOut.model_validate(fallback_detail.json())
+    assert fb_body.status == "Pending"
+    assert fb_body.needs_manual_review is True
+    assert fb_body.severity == "Unclassified"

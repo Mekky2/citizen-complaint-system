@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Path, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -34,9 +34,10 @@ def list_departments(db: Session = Depends(get_db)) -> list[DepartmentOptionOut]
 )
 def submit_complaint(
     payload: CreateComplaintIn,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> CreateComplaintOut:
-    return portal_service.submit_complaint(db, payload)
+    return portal_service.submit_complaint(db, payload, background_tasks=background_tasks)
 
 
 @router.get("/tracking/{ticket_id}", response_model=TrackingResponseOut)

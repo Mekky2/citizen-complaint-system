@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any
 
+from fastapi import BackgroundTasks
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,7 @@ from app.schemas.portal import (
     TrackingResponseOut,
 )
 from app.services.common import write_audit_log
+from app.services.intake_triage import run_background_triage
 from app.services.mvp_shared import (
     CATEGORY_TO_DEPARTMENT,
     DEPARTMENT_METADATA,
@@ -235,7 +237,12 @@ def _allocate_ticket_code(db: Session) -> str:
     raise RuntimeError("Failed to allocate unique ticket_code")
 
 
-def submit_complaint(db: Session, payload: CreateComplaintIn) -> CreateComplaintOut:
+def submit_complaint(
+    db: Session,
+    payload: CreateComplaintIn,
+    *,
+    background_tasks: BackgroundTasks | None = None,
+) -> CreateComplaintOut:
     dept = DepartmentRepository(db).get_by_name(payload.authority)
     if dept is None:
         raise ValidationFieldError(
@@ -307,6 +314,8 @@ def submit_complaint(db: Session, payload: CreateComplaintIn) -> CreateComplaint
             },
         )
         db.commit()
+        if background_tasks is not None:
+            background_tasks.add_task(run_background_triage, ticket.id)
     except IntegrityError as exc:
         db.rollback()
         raise ValidationFieldError(
