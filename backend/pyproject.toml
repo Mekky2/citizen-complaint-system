@@ -31,4 +31,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-ignore = ["B008"]
+# Style-only rules skipped on purpose: E501 (line length), UP042 (str+Enum is kept for the DB models)
+ignore = ["B008", "E501", "UP042"]

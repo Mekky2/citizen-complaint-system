@@ -47,7 +47,7 @@ directly shrinks that window at the cost of forcing more frequent logins.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from jose import JWTError, jwt
@@ -75,7 +75,7 @@ class InvalidTokenError(Exception):
 def _create_token(
     user_id: uuid.UUID, role: str, token_type: TokenType, expires_delta: timedelta
 ) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "role": role,

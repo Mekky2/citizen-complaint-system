@@ -8,8 +8,8 @@ Creating a ticket is citizen-only — staff never file a ticket as themselves.
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
-from sqlalchemy.orm import Session
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.dependencies.auth import CurrentUser, get_current_user, require_role
@@ -24,9 +24,9 @@ from app.schemas.ticket import (
 )
 from app.services import tickets as tickets_service
 from app.services.media_storage import (
-    save_upload,
     find_media_file,
     get_media_content_type,
+    save_upload,
 )
 
 router = APIRouter(prefix="/api/v1/tickets", tags=["tickets"])

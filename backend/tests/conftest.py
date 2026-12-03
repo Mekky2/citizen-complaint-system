@@ -119,7 +119,7 @@ def supervisor_token(client: TestClient, admin_token: str) -> str:
 @pytest.fixture(scope="session")
 def citizen_token_factory(client: TestClient):
     def _make() -> tuple[str, str]:
-        suffix = unique()
+        unique()
         phone = f"012{unique_digits(8)}"
         resp = client.post(
             "/api/v1/auth/register",

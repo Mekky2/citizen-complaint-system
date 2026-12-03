@@ -28,7 +28,7 @@ brief:
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -231,7 +231,7 @@ def process_ai_recommendation_callback(db: Session, payload: AiRecommendationCal
     if run.status in (AiRunStatus.succeeded, AiRunStatus.failed):
         return run
 
-    run.completed_at = datetime.now(timezone.utc)
+    run.completed_at = datetime.now(UTC)
     if payload.model:
         run.model_provider = payload.model.provider
         run.model_name = payload.model.name

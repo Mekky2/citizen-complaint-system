@@ -2,7 +2,7 @@
 endpoints exposed under /api/v1/admin."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import or_
@@ -104,7 +104,7 @@ def update_user(
     if payload.phone is not None:
         user.phone = payload.phone
     if payload.deactivated is True and user.deactivated_at is None:
-        user.deactivated_at = datetime.now(timezone.utc)
+        user.deactivated_at = datetime.now(UTC)
     elif payload.deactivated is False:
         user.deactivated_at = None
 
