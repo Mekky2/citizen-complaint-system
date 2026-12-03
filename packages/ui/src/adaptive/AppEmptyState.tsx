@@ -43,7 +43,7 @@ export function AppEmptyState({
         {...(description !== undefined
           ? {
               description: (
-                <BaseText size="sm" className={classes['description']}>
+                <BaseText component="span" size="sm" className={classes['description']}>
                   {description}
                 </BaseText>
               ),
