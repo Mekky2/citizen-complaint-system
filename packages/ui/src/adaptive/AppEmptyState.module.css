@@ -1,0 +1,26 @@
+.root {
+  background-color: var(--ccs-surface-elevated);
+  border: var(--ccs-border-width-thin) dashed var(--ccs-border-strong);
+  border-radius: var(--ccs-radius-card);
+  padding: var(--ccs-space-xl);
+}
+
+.iconCircle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-surface-muted);
+  color: var(--ccs-text-muted);
+}
+
+.title {
+  color: var(--ccs-text-primary);
+  text-align: center;
+}
+
+.description {
+  color: var(--ccs-text-muted);
+  text-align: center;
+}

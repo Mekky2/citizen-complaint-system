@@ -1,0 +1,8 @@
+/* Portal font bridge mapping next/font/google variables into @ccs/ui tokens.
+ * Raw color/px/rem literals are forbidden here; reference --ccs-* tokens only.
+ */
+:root {
+  --ccs-font-sans:
+    var(--ccs-font-noto-arabic), var(--ccs-font-noto-latin), "Noto Sans Arabic", "Noto Sans",
+    system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}

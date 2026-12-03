@@ -1,0 +1,79 @@
+.card {
+  background-color: var(--ccs-surface-muted);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  border-radius: var(--ccs-radius-card);
+  padding: var(--ccs-space-md);
+  box-shadow: var(--ccs-elevation-card);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+}
+
+.identityGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  min-inline-size: 0;
+}
+
+.avatar {
+  background-color: var(--ccs-brand-primary);
+  color: var(--ccs-text-on-brand);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.identityText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.operatorName {
+  color: var(--ccs-text-primary);
+  font-size: var(--ccs-fs-md);
+  font-weight: 700;
+}
+
+.stampBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-2xs);
+  color: var(--ccs-brand-primary);
+  font-size: var(--ccs-fs-xs);
+  font-weight: 600;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+}
+
+.timestamp {
+  font-variant-numeric: tabular-nums;
+}
+
+.rationaleWrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}

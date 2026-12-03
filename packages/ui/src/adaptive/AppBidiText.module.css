@@ -1,0 +1,8 @@
+.bidi {
+  unicode-bidi: isolate;
+  text-align: start;
+}
+
+.block {
+  display: block;
+}

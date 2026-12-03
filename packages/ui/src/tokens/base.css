@@ -1,0 +1,23 @@
+/* Global base document defaults referencing semantic tokens only. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--ccs-surface-canvas);
+  color: var(--ccs-text-primary);
+  font-family: var(--ccs-font-sans);
+  line-height: var(--ccs-lh-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: var(--ccs-border-width-focus) solid var(--ccs-brand-primary);
+  outline-offset: 0;
+}

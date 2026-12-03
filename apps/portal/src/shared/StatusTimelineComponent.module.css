@@ -1,0 +1,11 @@
+.terminalBox {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  padding-block: var(--ccs-space-sm);
+  padding-inline: var(--ccs-space-md);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-status-danger-border);
+  background-color: var(--ccs-status-danger-bg);
+  color: var(--ccs-status-danger-fg);
+}

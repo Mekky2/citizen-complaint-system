@@ -1,0 +1,93 @@
+# Mantine UI (Latest) - Project LLM Reference
+
+Use these standalone Markdown documentation links whenever implementing or reviewing UI components in `packages/ui/` (`@ccs/ui`), `apps/portal/` (Next.js 16, Arabic RTL), or `apps/admin/` (Next.js 16, English LTR). See [../tech/frontend-ui-architecture.md](../tech/frontend-ui-architecture.md) and [../decisions/0014-shared-core-ui-mantine-effect-zod-biome.md](../decisions/0014-shared-core-ui-mantine-effect-zod-biome.md).
+
+## Setup, Next.js & RTL (Read First)
+
+- [Get started](https://mantine.dev/llms/getting-started.md)
+- [Usage with Next.js](https://mantine.dev/llms/guides-next.md)
+- [Usage with TypeScript](https://mantine.dev/llms/guides-typescript.md)
+- [RTL (right-to-left)](https://mantine.dev/llms/styles-rtl.md)
+- [PostCSS preset](https://mantine.dev/llms/styles-postcss-preset.md)
+- [CSS files list](https://mantine.dev/llms/styles-css-files-list.md)
+- [CSS variables](https://mantine.dev/llms/styles-css-variables.md)
+- [MantineProvider](https://mantine.dev/llms/theming-mantine-provider.md)
+- [Theme object](https://mantine.dev/llms/theming-theme-object.md)
+- [Colors](https://mantine.dev/llms/theming-colors.md)
+- [Typography](https://mantine.dev/llms/theming-typography.md)
+- [Can I use Mantine components as server components?](https://mantine.dev/llms/q-server-components.md): Learn about `use client` directive and server components usage
+- [How can I load fonts in Next.js?](https://mantine.dev/llms/q-next-load-fonts.md): Load custom fonts in Next.js with CSS and `next/font`
+- [Why do I see color scheme flickering on page load?](https://mantine.dev/llms/q-color-scheme-flickering.md): Proper usage of `ColorSchemeScript`
+
+## Layout & Navigation (`AppShell`, `packages/ui/`, `apps/admin/` & `apps/portal/`)
+
+- [AppShell](https://mantine.dev/llms/core-app-shell.md): Responsive shell with header and navbar
+- [Container](https://mantine.dev/llms/core-container.md): Center content with padding and max-width
+- [Grid](https://mantine.dev/llms/core-grid.md): Responsive 12-column grid system
+- [SimpleGrid](https://mantine.dev/llms/core-simple-grid.md): Responsive equal-width grid (for KPI cards)
+- [Stack](https://mantine.dev/llms/core-stack.md): Vertical flex container
+- [Group](https://mantine.dev/llms/core-group.md): Horizontal flex container
+- [Flex](https://mantine.dev/llms/core-flex.md): General flex container
+- [Box](https://mantine.dev/llms/core-box.md): Base layout component
+- [Paper](https://mantine.dev/llms/core-paper.md): Surface container with border/shadow
+- [Card](https://mantine.dev/llms/core-card.md): Card with sections
+- [Divider](https://mantine.dev/llms/core-divider.md): Horizontal or vertical divider
+- [NavLink](https://mantine.dev/llms/core-nav-link.md): Sidebar navigation link
+- [Burger](https://mantine.dev/llms/core-burger.md): Mobile drawer toggle button
+- [Drawer](https://mantine.dev/llms/core-drawer.md): Mobile slide-over navigation
+- [ScrollArea](https://mantine.dev/llms/core-scroll-area.md): Custom scrollable container
+- [Tabs](https://mantine.dev/llms/core-tabs.md): Switch between views
+
+## Data Display & Feedback (Queue, Ticket Detail, Statuses)
+
+- [Table](https://mantine.dev/llms/core-table.md): Data table with theme styles
+- [Badge](https://mantine.dev/llms/core-badge.md): Severity and lifecycle status pills
+- [Alert](https://mantine.dev/llms/core-alert.md): Manual review warnings, decline reasons, and disclaimers
+- [Text](https://mantine.dev/llms/core-text.md): Body and metadata text
+- [Title](https://mantine.dev/llms/core-title.md): Headings (`h1`–`h6`)
+- [List](https://mantine.dev/llms/core-list.md): Ordered/unordered list (for AI recommendations)
+- [DataList](https://mantine.dev/llms/core-data-list.md): Key-value metadata pairs
+- [Timeline](https://mantine.dev/llms/core-timeline.md): Chronological `audit_log` entries
+- [Avatar](https://mantine.dev/llms/core-avatar.md): Staff profile initials
+- [Image](https://mantine.dev/llms/core-image.md): Citizen & proof photo preview with fallback
+- [EmptyState](https://mantine.dev/llms/core-empty-state.md): Empty queue/filter placeholder
+- [Skeleton](https://mantine.dev/llms/core-skeleton.md): Loading placeholders
+- [Loader](https://mantine.dev/llms/core-loader.md): Inline loading indicator
+- [LoadingOverlay](https://mantine.dev/llms/core-loading-overlay.md): Overlay during submission/mutation
+- [Modal](https://mantine.dev/llms/core-modal.md): Confirmation dialogs
+- [Tooltip](https://mantine.dev/llms/core-tooltip.md): Hover hints
+- [CopyButton](https://mantine.dev/llms/core-copy-button.md): Copy Ticket ID (`CIT-08`)
+
+## Inputs, Forms & File Uploads
+
+- [Get started (`@mantine/form`)](https://mantine.dev/llms/form-package.md)
+- [use-form](https://mantine.dev/llms/form-use-form.md): Manage form state and validation
+- [getInputProps](https://mantine.dev/llms/form-get-input-props.md): Bind Mantine inputs to `use-form`
+- [Form validation](https://mantine.dev/llms/form-validation.md): Client-side validation rules
+- [Form errors](https://mantine.dev/llms/form-errors.md): Map server `422` field errors to inputs
+- [Button](https://mantine.dev/llms/core-button.md): Primary/secondary/destructive actions
+- [ActionIcon](https://mantine.dev/llms/core-action-icon.md): Icon-only buttons
+- [TextInput](https://mantine.dev/llms/core-text-input.md): Name, National ID, Ticket ID, landmark inputs
+- [Textarea](https://mantine.dev/llms/core-textarea.md): Complaint description, proof report, rejection note
+- [Select](https://mantine.dev/llms/core-select.md): Department, category, severity, status, and team dropdowns
+- [NativeSelect](https://mantine.dev/llms/core-native-select.md): Lightweight native `<select>`
+- [PasswordInput](https://mantine.dev/llms/core-password-input.md): Staff login password input
+- [FileInput](https://mantine.dev/llms/core-file-input.md): Simple file picker
+- [Dropzone (`@mantine/dropzone`)](https://mantine.dev/llms/x-dropzone.md): Drag-and-drop photo upload (`complaints` & `proofs`)
+- [How to use Dropzone with `@mantine/form`?](https://mantine.dev/llms/q-how-to-use-dropzone-with-form.md)
+
+## Notifications & Essential Hooks
+
+- [Notifications system (`@mantine/notifications`)](https://mantine.dev/llms/x-notifications.md): Toast feedback after submit/approve/assign/verify
+- [Hooks (`@mantine/hooks`)](https://mantine.dev/llms/hooks-package.md)
+- [useDisclosure](https://mantine.dev/llms/hooks-use-disclosure.md): Drawer and modal open/close state
+- [useDebouncedValue](https://mantine.dev/llms/hooks-use-debounced-value.md): Debounced input handling
+- [useMediaQuery](https://mantine.dev/llms/hooks-use-media-query.md): Responsive breakpoints
+
+## Styling Rules (Next.js + Mantine)
+
+- [Styles API](https://mantine.dev/llms/styles-styles-api.md): Customize inner component parts safely
+- [Style props](https://mantine.dev/llms/styles-style-props.md): Shorthand layout/spacing props (`mt`, `p`, `gap`, `c`)
+- [CSS modules](https://mantine.dev/llms/styles-css-modules.md): Scoped component styles
+- [Can I use private CSS variables to style components?](https://mantine.dev/llms/q-private-css-variables.md): Never use private `--_*` variables
+- [My styles are overridden by Mantine components styles, what should I do?](https://mantine.dev/llms/q-styles-order.md): CSS `@layer` ordering

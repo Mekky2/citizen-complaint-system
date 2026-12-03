@@ -1,0 +1,6 @@
+/* Admin font bridge mapping next/font/google Noto_Sans into @ccs/ui tokens.
+ * Raw color/px/rem literals are forbidden here; reference --ccs-* tokens only.
+ */
+:root {
+  --ccs-font-sans: var(--font-noto-sans), var(--ccs-raw-font-sans);
+}

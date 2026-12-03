@@ -1,0 +1,115 @@
+.panel {
+  background-color: var(--ccs-surface-sunken);
+  border: var(--ccs-border-width-thin) solid var(--ccs-status-danger-border);
+  border-radius: var(--ccs-radius-card);
+  padding: var(--ccs-space-sm);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+}
+
+.toggleButton {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+  background: transparent;
+  border: none;
+  padding: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-sm);
+  cursor: pointer;
+  color: var(--ccs-status-danger-fg);
+  text-align: start;
+}
+
+.toggleButton:focus-visible {
+  outline: none;
+  box-shadow: var(--ccs-ring-focus);
+}
+
+.headerTitleGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.title {
+  color: var(--ccs-status-danger-fg);
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+  padding-block-start: var(--ccs-space-sm);
+  margin-block-start: var(--ccs-space-sm);
+  border-block-start: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.metaGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+  margin: 0;
+}
+
+.metaRow {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--ccs-space-sm);
+  align-items: baseline;
+  font-size: var(--ccs-fs-sm);
+}
+
+.metaKey {
+  font-family: var(--ccs-font-mono);
+  font-weight: 600;
+  color: var(--ccs-text-muted);
+}
+
+.metaValue {
+  margin: 0;
+  font-family: var(--ccs-font-mono);
+  color: var(--ccs-text-primary);
+  word-break: break-word;
+}
+
+.tracebackSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+}
+
+.tracebackLabel {
+  font-family: var(--ccs-font-mono);
+  color: var(--ccs-text-muted);
+}
+
+.traceback {
+  margin: 0;
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-sm);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-elevated);
+  color: var(--ccs-text-primary);
+  font-family: var(--ccs-font-mono);
+  font-size: var(--ccs-fs-xs);
+  line-height: var(--ccs-lh-base);
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: start;
+}

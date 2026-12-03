@@ -1,24 +1,43 @@
 # Environment files
 .env
 .env.*
-!.env.example
+!.env.*example
+!**/.env.example
+ccs-env-bundle.zip
+supabase/.branches/_current_branch
 
 # Uploaded user files
-backend/uploads/
+docs/reference/*
+apps/backend/uploads/
 
 # Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
+*.egg-info/
 
-# Node
+# Node / Bun / Turbo / Next.js
 node_modules/
 dist/
+.turbo/
+.next/
+*.tsbuildinfo
 
 # Logs
 *.log
 
 # IDE settings
 .vscode/
-*.egg-info/
+
+# Supabase local ephemeral runtime state
+supabase/.temp/
+
+# Private agent & design scratch directories (AGENTS.md §7)
+.subagents/
+scratch/
+stitch_*
+.claude/
+.cursor/
+.qoder/
+plans/

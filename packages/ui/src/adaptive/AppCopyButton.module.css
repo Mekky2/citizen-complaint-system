@@ -1,0 +1,7 @@
+.iconButton {
+  border-radius: var(--ccs-radius-control);
+}
+
+.copied {
+  color: var(--ccs-status-success-fg);
+}

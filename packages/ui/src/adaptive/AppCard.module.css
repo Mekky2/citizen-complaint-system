@@ -1,0 +1,67 @@
+.card {
+  border-radius: var(--ccs-radius-card);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  box-shadow: var(--ccs-elevation-card);
+}
+
+.toneElevated {
+  background-color: var(--ccs-surface-elevated);
+}
+
+.toneMuted {
+  background-color: var(--ccs-surface-muted);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ccs-space-md);
+  padding-block-end: var(--ccs-space-md);
+  margin-block-end: var(--ccs-space-md);
+  border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.headerMeta {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ccs-space-sm);
+  min-inline-size: 0;
+}
+
+.iconBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ccs-brand-primary);
+  margin-block-start: var(--ccs-space-2xs);
+  flex-shrink: 0;
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  min-inline-size: 0;
+}
+
+.title {
+  color: var(--ccs-text-primary);
+  text-align: start;
+}
+
+.subtitle {
+  color: var(--ccs-text-muted);
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  flex-shrink: 0;
+}
+
+.body {
+  min-inline-size: 0;
+}

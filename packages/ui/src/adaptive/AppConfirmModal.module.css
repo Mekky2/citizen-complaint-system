@@ -1,0 +1,17 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.description {
+  color: var(--ccs-text-muted);
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ccs-space-sm);
+  padding-block-start: var(--ccs-space-sm);
+}

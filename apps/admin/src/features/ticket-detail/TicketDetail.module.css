@@ -1,0 +1,194 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.breadcrumbBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-md);
+}
+
+.ticketSwitcher {
+  min-inline-size: min(100%, calc(var(--ccs-sidebar-width) * 1.2));
+  flex: 0 1 calc(var(--ccs-sidebar-width) * 1.4);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  color: var(--ccs-text-brand);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.headerMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.primaryColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+  min-inline-size: 0;
+}
+
+.secondaryColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+  min-inline-size: 0;
+}
+
+.descriptionBox {
+  padding-inline: var(--ccs-space-md);
+  padding-block: var(--ccs-space-md);
+  background-color: var(--ccs-surface-sunken);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  border-radius: var(--ccs-radius-control);
+  font-size: var(--ccs-fs-md);
+  line-height: var(--ccs-lh-relaxed);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ccs-sidebar-width)), 1fr));
+  gap: var(--ccs-space-md);
+  margin-block-start: var(--ccs-space-md);
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+}
+
+.metaLabel {
+  font-size: var(--ccs-fs-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ccs-text-muted);
+}
+
+.metaValue {
+  font-size: var(--ccs-fs-md);
+  color: var(--ccs-text-primary);
+}
+
+.monoValue {
+  font-family: var(--ccs-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mapsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  color: var(--ccs-text-brand);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+  margin-block-start: var(--ccs-space-xs);
+}
+
+.mapsLink:hover {
+  text-decoration: underline;
+}
+
+.recommendationList {
+  margin: 0;
+  padding-inline-start: var(--ccs-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+  line-height: var(--ccs-lh-base);
+}
+
+.overrideBox {
+  margin-block-start: var(--ccs-space-md);
+  padding-block-start: var(--ccs-space-md);
+  border-block-start: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}
+
+.overrideRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ccs-dropzone-min-height)), 1fr));
+  gap: var(--ccs-space-sm);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ccs-space-sm);
+}
+
+.teamSelectWrap {
+  flex: 1;
+  min-inline-size: min(100%, var(--ccs-sidebar-width));
+}
+
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ccs-dropzone-min-height)), 1fr));
+  gap: var(--ccs-space-sm);
+}
+
+.photoCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+  padding: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.photoImg {
+  inline-size: 100%;
+  block-size: var(--ccs-dropzone-min-height);
+  object-fit: cover;
+  border-radius: var(--ccs-radius-sm);
+  display: block;
+}
+
+.photoFallback {
+  inline-size: 100%;
+  block-size: var(--ccs-dropzone-min-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-sm);
+  background-color: var(--ccs-surface-elevated);
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+  padding-inline: var(--ccs-space-xs);
+  text-align: center;
+}
+
+.photoCaption {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+  word-break: break-all;
+}
+
+.modalInputWrap {
+  margin-block-start: var(--ccs-space-sm);
+}

@@ -1,0 +1,57 @@
+/* Minimal shared layout and typography utilities referencing semantic tokens only. */
+
+.ccs-container {
+  inline-size: 100%;
+  max-inline-size: var(--ccs-container-max);
+  margin-inline: auto;
+}
+
+.ccs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-stack-gap, var(--ccs-space-md));
+}
+
+.ccs-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ccs-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-inline-size: 0;
+}
+
+.ccs-split-8-4 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ccs-gutter);
+  align-items: start;
+}
+
+.ccs-split-7-5 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ccs-gutter);
+  align-items: start;
+}
+
+.ccs-sticky-rail {
+  min-inline-size: 0;
+}
+
+@media (min-width: 75em) {
+  .ccs-split-8-4 {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+
+  .ccs-split-7-5 {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .ccs-sticky-rail {
+    position: sticky;
+    inset-block-start: var(--ccs-sticky-rail-offset);
+  }
+}

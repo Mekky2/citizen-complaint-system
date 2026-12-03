@@ -1,0 +1,75 @@
+.tile {
+  background-color: var(--ccs-surface-elevated);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  border-radius: var(--ccs-radius-card);
+  padding: var(--ccs-space-md);
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+  margin-block-end: var(--ccs-space-xs);
+}
+
+.label {
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  text-align: start;
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-control);
+}
+
+.toneNeutral {
+  background-color: var(--ccs-status-neutral-bg);
+  color: var(--ccs-status-neutral-fg);
+}
+
+.toneInfo {
+  background-color: var(--ccs-status-info-bg);
+  color: var(--ccs-status-info-fg);
+}
+
+.toneWarning {
+  background-color: var(--ccs-status-warning-bg);
+  color: var(--ccs-status-warning-fg);
+}
+
+.toneDanger {
+  background-color: var(--ccs-status-danger-bg);
+  color: var(--ccs-status-danger-fg);
+}
+
+.toneSuccess {
+  background-color: var(--ccs-status-success-bg);
+  color: var(--ccs-status-success-fg);
+}
+
+.toneBrand {
+  background-color: var(--ccs-status-brand-bg);
+  color: var(--ccs-status-brand-fg);
+}
+
+.value {
+  color: var(--ccs-text-primary);
+  font-size: var(--ccs-fs-h2);
+  font-weight: 700;
+  line-height: var(--ccs-lh-tight);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.hint {
+  margin-block-start: var(--ccs-space-xs);
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+  text-align: start;
+}

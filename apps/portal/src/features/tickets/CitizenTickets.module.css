@@ -1,0 +1,205 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--ccs-sidebar-width), 1fr));
+  gap: var(--ccs-space-md);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.filterSelect {
+  min-inline-size: calc(var(--ccs-sidebar-width) - var(--ccs-table-row-height));
+}
+
+.ticketList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}
+
+.ticketRowLink {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+  padding: var(--ccs-space-md);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-elevated);
+  text-decoration: none;
+  color: inherit;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.ticketRowLink:hover {
+  background-color: var(--ccs-surface-row-hover);
+  border-color: var(--ccs-border-strong);
+}
+
+.ticketRowHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+}
+
+.ticketRowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.ticketCode {
+  font-family: var(--ccs-font-mono);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  color: var(--ccs-text-brand);
+}
+
+.badgesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.linkButton {
+  text-decoration: none;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  color: var(--ccs-text-brand);
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--ccs-space-lg);
+}
+
+@media (min-width: 62em) {
+  .detailGrid {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}
+
+.detailStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(calc(var(--ccs-sidebar-width) - var(--ccs-header-height)), 1fr)
+    );
+  gap: var(--ccs-space-md);
+  margin: 0;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.metaLabel {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+}
+
+.metaValue {
+  margin: 0;
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  color: var(--ccs-text-primary);
+}
+
+.auditList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}
+
+.auditItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ccs-space-sm);
+  padding-block-end: var(--ccs-space-sm);
+  border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.auditDot {
+  inline-size: var(--ccs-dot-size);
+  block-size: var(--ccs-dot-size);
+  margin-block-start: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-brand-primary);
+  flex-shrink: 0;
+}
+
+.auditContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+}
+
+.attachmentList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+}
+
+.attachmentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.skeletonStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}

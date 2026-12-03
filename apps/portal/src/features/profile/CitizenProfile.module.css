@@ -1,0 +1,49 @@
+.root {
+  max-inline-size: calc(var(--ccs-container-max) / 2);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.fieldGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--ccs-sidebar-width), 1fr));
+  gap: var(--ccs-space-md);
+  margin: 0;
+}
+
+.fieldItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  padding: var(--ccs-space-md);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.fieldHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+}
+
+.fieldValue {
+  margin: 0;
+  font-size: var(--ccs-fs-md);
+  font-weight: 700;
+  color: var(--ccs-text-primary);
+}
+
+.skeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--ccs-sidebar-width), 1fr));
+  gap: var(--ccs-space-md);
+}
+
+.linkButton {
+  text-decoration: none;
+}

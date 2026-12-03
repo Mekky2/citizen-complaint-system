@@ -1,0 +1,28 @@
+.centerWrap {
+  min-block-size: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--ccs-margin);
+  padding-block: var(--ccs-space-xl);
+  background-color: var(--ccs-surface-canvas);
+}
+
+.cardBox {
+  inline-size: 100%;
+  max-inline-size: calc(var(--ccs-sidebar-width) * 2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ccs-space-sm);
+  margin-block-start: var(--ccs-space-md);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}

@@ -1,0 +1,64 @@
+.banner {
+  border-radius: var(--ccs-radius-card);
+  border: var(--ccs-border-width-thin) solid transparent;
+}
+
+.toneBrand {
+  background-color: var(--ccs-status-brand-bg);
+  border-color: var(--ccs-status-brand-border);
+  color: var(--ccs-status-brand-fg);
+}
+
+.toneWarning {
+  background-color: var(--ccs-status-warning-bg);
+  border-color: var(--ccs-status-warning-border);
+  color: var(--ccs-status-warning-fg);
+}
+
+.toneSuccess {
+  background-color: var(--ccs-status-success-bg);
+  border-color: var(--ccs-status-success-border);
+  color: var(--ccs-status-success-fg);
+}
+
+.toneDanger {
+  background-color: var(--ccs-status-danger-bg);
+  border-color: var(--ccs-status-danger-border);
+  color: var(--ccs-status-danger-fg);
+}
+
+.toneNeutral {
+  background-color: var(--ccs-status-neutral-bg);
+  border-color: var(--ccs-status-neutral-border);
+  color: var(--ccs-status-neutral-fg);
+}
+
+.spinIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: ccsSpin 1s linear infinite;
+}
+
+@keyframes ccsSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+}
+
+.message {
+  color: var(--ccs-text-primary);
+  text-align: start;
+}

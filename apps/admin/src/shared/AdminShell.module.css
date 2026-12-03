@@ -1,0 +1,37 @@
+.provenanceCard {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-card);
+  background-color: var(--ccs-surface-canvas);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.provenanceIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ccs-brand-primary);
+  flex-shrink: 0;
+}
+
+.provenanceText {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  text-align: start;
+}
+
+.provenanceTitle {
+  color: var(--ccs-brand-primary);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  line-height: var(--ccs-lh-tight);
+}
+
+.provenanceSubtitle {
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+  line-height: var(--ccs-lh-tight);
+}

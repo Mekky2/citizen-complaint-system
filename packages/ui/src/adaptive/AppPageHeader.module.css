@@ -1,0 +1,51 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ccs-space-md);
+  padding-block-end: var(--ccs-space-md);
+  border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.leading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+  min-inline-size: 0;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.iconBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-surface-brand-soft);
+  color: var(--ccs-brand-primary);
+  flex-shrink: 0;
+}
+
+.title {
+  color: var(--ccs-text-primary);
+  text-align: start;
+}
+
+.subtitle {
+  color: var(--ccs-text-muted);
+  text-align: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  flex-shrink: 0;
+}
