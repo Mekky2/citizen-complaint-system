@@ -3,4 +3,3 @@ import { TicketIndexRedirectView } from '../../features/ticket-detail/TicketInde
 export default function TicketsIndexPage() {
   return <TicketIndexRedirectView />;
 }
-

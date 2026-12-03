@@ -3,6 +3,7 @@
 .env.*
 !.env.*example
 !**/.env.example
+ccs-env-bundle.zip
 supabase/.branches/_current_branch
 
 # Uploaded user files

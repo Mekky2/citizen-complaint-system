@@ -21,6 +21,8 @@
     "check:fix": "biome check --write .",
     "format": "biome format --write .",
     "env:run": "bun run scripts/with-env.ts",
+    "env:pack": "uv --directory apps/backend run python ../../scripts/pack_env.py",
+    "env:pack": "uv --directory apps/backend run python ../../scripts/pack_env.py",
     "seed": "bun run scripts/seed.ts",
     "user:create": "bun run scripts/create-user.ts",
     "user:delete": "bun run scripts/delete-user.ts",
