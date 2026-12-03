@@ -24,7 +24,10 @@ Page (apps/*/src/app/**/page.tsx)        — composes Views only; zero styling, 
 1. **The binary fact seam:** A unit is a **View** if and only if it reads a fact source (Effect hook, session condition, router state) and selects which branch renders (`loading`, `empty`, `error`, `offline`, `ready`). A **Rendition** never consults a fact source and never selects between sibling Renditions.
 2. **Tier lock (`@ccs/ui/base` → `@ccs/ui/adaptive`):**
    - `packages/ui/src/base/` is the **only** directory in the entire monorepo allowed to import `@mantine/core`, `@mantine/hooks`, `@mantine/form`, `@mantine/notifications`, `@mantine/dropzone`, or `lucide-react`.
-   - `packages/ui/src/adaptive/` imports only from `@ccs/ui/base` and `@ccs/ui/tokens`, adding EG Civic Operations variants (`AppButton`, `AppCard`, `AppStatusPill`, `AppText`, `AppBidiText`, `AppPageHeader`, `AppStatCard`, `AppEmptyState`, `AppErrorBanner`, `AppDataTable`, `AppFileDropzone`).
+   - `packages/ui/src/adaptive/` imports only from `@ccs/ui/base` and `@ccs/ui/tokens`, adding EG Civic Operations variants (`AppButton`, `AppCard`, `AppBadge`, `AppStatusPill`, `AppText`, `AppBidiText`, `AppPageHeader`, `AppStatCard`, `AppEmptyState`, `AppErrorBanner`, `AppDataTable`, `AppFileDropzone`, `AppConfirmModal`, `AppCopyButton`, `AppIcon`, `AppInputs`, `AppSidebarShell`, `AppTimeline`, `AppOperatorCard`).
+     - **`AppSidebarShell`:** Responsive Mantine `AppShell` navigation frame (`256px` desktop sidebar, `64px` top header with department/scope/operator badge and offline indicator, mobile `Drawer` nav, and `.ccs-container` main slot).
+     - **`AppTimeline`:** Ordered step progression (`completed` / `active` / `pending` bullets, timestamps, actors) for ticket lifecycle and audit tracking.
+     - **`AppOperatorCard`:** Staff attribution card showing operator avatar initials, verified badge stamp, timestamp, and decision rationale pill.
    - `apps/portal` and `apps/admin` Components/Views import UI primitives from `@ccs/ui/adaptive` (or `@ccs/ui` barrel of adaptive exports), never directly from `@mantine/*` or `@ccs/ui/base`.
 3. **Placement poles:** Global primitives (`@ccs/ui`), app-shared helpers (`apps/<app>/src/shared/`), and feature-local files (`apps/<app>/src/features/<feature>/`). Never leak staff components into `apps/portal` or citizen components into `apps/admin`.
 
@@ -46,15 +49,17 @@ Styling uses CSS Modules + CSS custom properties + Mantine `createTheme` (zero T
 ```text
 packages/ui/src/tokens/values.css    (1. ONLY legal home for raw hex/px/rem literals from DESIGN.md)
   └─▶ packages/ui/src/tokens/tokens.css + theme.ts  (2. Role tokens --ccs-* + Mantine createTheme bridge)
-        └─▶ packages/ui/src/adaptive/*.module.css   (3. Adaptive variants & Styles API classes)
-              └─▶ apps/*/src/features/**/*.module.css (4. Feature-scoped module CSS)
+        ├─▶ packages/ui/src/tokens/base.css + utilities.css  (3. Global base resets & layout primitives)
+        └─▶ packages/ui/src/adaptive/*.module.css            (4. Adaptive variants & Styles API classes)
+              └─▶ apps/*/src/features/**/*.module.css        (5. Feature-scoped module CSS)
 ```
 
 ### Token & Mantine Theme Bridge (`docs/DESIGN.md`)
 
 - **`values.css`:** Holds the raw EG Civic Operations palette (`#174A4A` / `#003333` deep teal, `#6F8F83` / `#46655A` sage, `#F7F5EF` warm ivory canvas, `#ECE9DF` warm beige sunken surface, `#FFFFFF` elevated card, `#263333` neutral dark, `#718080` muted, `#DDE1DC` hairline border, `#C96B5B` critical terracotta, `#C5A45D` medium amber, `#7A9B82` low sage, `#78A889` resolved green, `Noto Sans` font stack, `0.5rem`/`0.75rem`/`1rem` radii).
 - **`tokens.css` & `theme.ts`:** Exposes semantic role variables (`--ccs-surface-canvas`, `--ccs-surface-card`, `--ccs-surface-sunken`, `--ccs-text-primary`, `--ccs-text-muted`, `--ccs-border-hairline`, `--ccs-accent-primary`, `--ccs-status-critical-bg/fg`, etc.) and maps them one-way into Mantine `createTheme({ primaryColor, colors, fontFamily, defaultRadius, spacing, components })`. Never reference private Mantine `--_*` variables.
-- **Root import:** `@ccs/ui/styles.css` (importing `@mantine/core/styles.css`, `@mantine/dropzone/styles.css`, `@mantine/notifications/styles.css`, `values.css`, and `tokens.css` in CSS `@layer` order) is imported **once** in each app's root `layout.tsx`.
+- **`base.css` & `utilities.css`:** `base.css` applies semantic box-sizing, document surface/typography defaults, and `:focus-visible` outline; `utilities.css` provides minimal shared layout classes (`.ccs-container`, `.ccs-stack`, `.ccs-tabular-nums`, `.ccs-truncate`, `.ccs-split-8-4`, `.ccs-split-7-5`, `.ccs-sticky-rail`).
+- **Root import:** `@ccs/ui/styles.css` (importing `@mantine/core/styles.css`, `@mantine/notifications/styles.css`, `@mantine/dropzone/styles.css`, `values.css`, `tokens.css`, `base.css`, and `utilities.css` in order) is imported **once** in each app's root `layout.tsx`.
 
 ### Styling Guardrails
 
@@ -72,3 +77,4 @@ packages/ui/src/tokens/values.css    (1. ONLY legal home for raw hex/px/rem lite
   - **`apps/portal`:** Set `<html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>` (default `"ar"` / `"rtl"` on first paint) wrapped in `DirectionProvider` (`initialDirection="rtl"`). Load `Noto Sans` / `Noto Sans Arabic` via `next/font/google`.
   - **`apps/admin`:** Fixed `<html lang="en" dir="ltr">` wrapped in `DirectionProvider` (`initialDirection="ltr"`). Every citizen-authored text field (`description`, `citizen.name`, `location.address_text`) renders inside `@ccs/ui/adaptive` `AppBidiText` (`dir="auto"` + `unicode-bidi: isolate` / `<bdi>`).
 - **Dynamic Leaflet boundary (`apps/portal` only):** Load `react-leaflet` map picker via `next/dynamic(..., { ssr: false })` inside a dedicated client View/Component with a skeleton placeholder so SSR never touches `window`.
+- **`apps/admin/prototype/dashboard.html` layout alignment:** Directional structural reference for the 3-screen `apps/admin` flow (`AppSidebarShell`, 4 KPI `AppStatCard`s + severity-sorted queue on `/`, `.ccs-split-8-4` dossier + AI/audit/actions on `/tickets/[id]`, and `.ccs-split-7-5` crew task workspace on `/maintenance`). Target `apps/admin` enforces English-only LTR ([localization.md](localization.md)) rather than pixel or language parity with the static HTML prototype.

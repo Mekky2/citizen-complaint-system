@@ -5,7 +5,7 @@ import { BaseBadge, type BaseBadgeProps } from '../base';
 import classes from './AppBadge.module.css';
 import { joinClasses } from './classNames';
 
-export type AppTone = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
+export type AppTone = 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'brand';
 
 const TONE_CLASS_MAP: Record<AppTone, string | undefined> = {
   neutral: classes['toneNeutral'],
@@ -13,6 +13,7 @@ const TONE_CLASS_MAP: Record<AppTone, string | undefined> = {
   warning: classes['toneWarning'],
   danger: classes['toneDanger'],
   success: classes['toneSuccess'],
+  brand: classes['toneBrand'],
 };
 
 export interface AppBadgeProps {

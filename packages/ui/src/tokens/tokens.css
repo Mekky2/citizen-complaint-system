@@ -10,6 +10,8 @@
   --ccs-surface-row-alt: var(--ccs-raw-surface-row-alt);
   --ccs-surface-row-hover: var(--ccs-raw-surface-row-hover);
   --ccs-surface-brand-soft: var(--ccs-raw-primary-soft);
+  --ccs-surface-on-brand-pill: var(--ccs-raw-on-brand-pill);
+  --ccs-header-backdrop: var(--ccs-raw-header-backdrop);
 
   /* Text */
   --ccs-text-primary: var(--ccs-raw-neutral-dark);
@@ -82,14 +84,30 @@
   --ccs-status-success-dot: var(--ccs-raw-resolved);
   --ccs-status-success-border: var(--ccs-raw-resolved-border);
 
+  --ccs-status-brand-bg: var(--ccs-raw-brand-bg);
+  --ccs-status-brand-fg: var(--ccs-raw-primary);
+  --ccs-status-brand-dot: var(--ccs-raw-primary);
+  --ccs-status-brand-border: var(--ccs-raw-brand-border);
+
+  /* Timeline */
+  --ccs-timeline-track: var(--ccs-raw-border);
+  --ccs-timeline-done: var(--ccs-raw-resolved);
+  --ccs-timeline-active: var(--ccs-raw-primary);
+  --ccs-timeline-pending: var(--ccs-raw-tertiary);
+  --ccs-timeline-pulse: var(--ccs-raw-timeline-pulse);
+  --ccs-timeline-node-size: var(--ccs-raw-timeline-node);
+  --ccs-timeline-track-width: var(--ccs-raw-timeline-track);
+
   /* Typography */
-  --ccs-font-sans: var(--ccs-raw-font-sans);
+  --ccs-font-sans: var(--font-noto-sans-arabic), var(--font-noto-sans), var(--ccs-raw-font-sans);
   --ccs-font-mono: var(--ccs-raw-font-mono);
   --ccs-fs-xs: var(--ccs-raw-fs-xs);
   --ccs-fs-sm: var(--ccs-raw-fs-sm);
+  --ccs-fs-body-sm: var(--ccs-raw-fs-body-sm);
   --ccs-fs-md: var(--ccs-raw-fs-md);
   --ccs-fs-lg: var(--ccs-raw-fs-lg);
   --ccs-fs-xl: var(--ccs-raw-fs-xl);
+  --ccs-fs-headline-lg-mobile: var(--ccs-raw-fs-headline-lg-mobile);
   --ccs-fs-h3: var(--ccs-raw-fs-h3);
   --ccs-fs-h2: var(--ccs-raw-fs-h2);
   --ccs-fs-h1: var(--ccs-raw-fs-h1);
@@ -119,7 +137,13 @@
   --ccs-control-height: var(--ccs-raw-control-height);
   --ccs-table-row-height: var(--ccs-raw-table-row-height);
   --ccs-dot-size: var(--ccs-raw-dot-size);
+  --ccs-avatar-size: var(--ccs-raw-avatar-size);
   --ccs-dropzone-min-height: var(--ccs-raw-dropzone-min-height);
+  --ccs-sidebar-width: var(--ccs-raw-sidebar-w);
+  --ccs-header-height: var(--ccs-raw-header-h);
+  --ccs-container-max: var(--ccs-raw-container-max);
+  --ccs-table-max-h: var(--ccs-raw-table-max-h);
+  --ccs-sticky-rail-offset: var(--ccs-raw-sticky-rail-offset);
   --ccs-elevation-card: var(--ccs-raw-shadow-none);
   --ccs-elevation-popover: var(--ccs-raw-shadow-level2);
   --ccs-elevation-modal: var(--ccs-raw-shadow-level3);

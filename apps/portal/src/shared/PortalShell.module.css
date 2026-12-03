@@ -15,7 +15,7 @@
 }
 
 .headerInner {
-  max-inline-size: 76rem;
+  max-inline-size: var(--ccs-container-max);
   margin-inline: auto;
   padding-inline: var(--ccs-space-md);
   padding-block: var(--ccs-space-sm);
@@ -37,8 +37,8 @@
 .brandMark {
   display: inline-grid;
   place-items: center;
-  inline-size: 2.375rem;
-  block-size: 2.375rem;
+  inline-size: var(--ccs-control-height);
+  block-size: var(--ccs-control-height);
   border-radius: var(--ccs-radius-control);
   background-color: var(--ccs-brand-primary);
   color: var(--ccs-text-on-brand);
@@ -152,7 +152,7 @@
 }
 
 .offlineWrap {
-  max-inline-size: 76rem;
+  max-inline-size: var(--ccs-container-max);
   inline-size: 100%;
   margin-inline: auto;
   padding-inline: var(--ccs-space-md);
@@ -162,7 +162,7 @@
 .main {
   flex: 1;
   inline-size: 100%;
-  max-inline-size: 76rem;
+  max-inline-size: var(--ccs-container-max);
   margin-inline: auto;
   padding-inline: var(--ccs-space-md);
   padding-block: var(--ccs-space-lg);
@@ -176,7 +176,7 @@
 }
 
 .footerInner {
-  max-inline-size: 76rem;
+  max-inline-size: var(--ccs-container-max);
   margin-inline: auto;
   display: flex;
   flex-wrap: wrap;

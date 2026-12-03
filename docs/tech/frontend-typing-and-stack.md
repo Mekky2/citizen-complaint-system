@@ -13,8 +13,8 @@ Managed exclusively by **Bun `1.4.4`** + **Turborepo `^2.11.13`**. Never invoke 
 | `@mantine/*` (`core`, `hooks`, `form`, `notifications`, `dropzone`) | `^9.8.3` | `@ccs/ui` (seam) + Next apps (peer/PostCSS) | UI library (imported in `@ccs/ui/base` only) |
 | `effect` | `^4.2.0` | `@ccs/core`, `apps/*` | Typed async fibers, cancellation, `Data.TaggedError` |
 | `zod` | `^4.6.7` | `@ccs/core`, `apps/*` | Boundary parsing, normalization, domain branding |
-| `@biomejs/biome` | `2.6.9` | Root (`biome.json`) | Lint, format, and import sorting |
-| `typescript` | `^5.9.3` | Root (`tsconfig.base.json`) | Strict static type checking |
+| `@biomejs/biome` | `2.6.10` | Root (`biome.json`) | Lint, format, and import sorting |
+| `typescript` | `^7.0.2` | Root (`tsconfig.base.json`) | Strict static type checking |
 | `@supabase/supabase-js` | `^2.119.0` | `@ccs/core` | Auth (`apps/admin`) & Storage (`complaints`/`proofs`) |
 | `lucide-react` | `^1.86.0` | `@ccs/ui/base` | Icon set (re-exported via `@ccs/ui/base` only) |
 | `react-leaflet` / `leaflet` | `^5.0.0` / `^1.9.4` | `apps/portal` | Citizen coordinate pin map (`ssr: false`) |
@@ -31,7 +31,7 @@ All TS workspaces inherit `tsconfig.base.json` (`target: ES2022`, `moduleResolut
 - `verbatimModuleSyntax: true` — type-only imports must use `import type`.
 - `erasableSyntaxOnly: true` — **bans TypeScript `enum`**, parameter properties, and namespaces; forces `as const` literal arrays/unions compatible with strip-types runtimes.
 
-`biome.json` (`2.6.9`) enforces across `apps/{portal,admin}/src/**` and `packages/{core,ui}/src/**`:
+`biome.json` (`2.6.10`) enforces across `apps/{portal,admin}/src/**`, `packages/{core,ui}/src/**`, `scripts/**`, and `apps/{portal,admin}/*.{ts,mjs}`:
 - `suspicious.noExplicitAny: "error"`
 - `style.noNonNullAssertion: "error"` (`!` postfix banned)
 - `style.noParameterAssign: "error"`
@@ -107,3 +107,15 @@ export const decodeWithZod = <Schema extends z.ZodType>(
 2. **No unsafe casts (`as Type`):** Both production code and test fixtures construct domain values through Zod creation points (e.g., `TicketIdSchema.parse(...)`); `as` casts to fabricate brands in tests are forbidden.
 3. **Absent vs. `null`:** Distinguish omitted patch fields (`exactOptionalPropertyTypes`) from explicit `null` (`rag_context: null`, `decline_reason: string | null`).
 4. **No boolean blindness:** Replace multi-boolean flags (`isLoading, isError, isOffline`) with discriminated unions (`State` vs. `Condition`, see [frontend-ui-architecture.md](frontend-ui-architecture.md)).
+
+## 5. Typed Routing (`@ccs/core/routing`) & Static Gates (`bun run check`)
+
+`bun run check` executes `biome check .` followed by `bun run scripts/check.ts` (4 static architectural gates):
+
+- **`@ccs/core/routing`:** Centralizes every URL and internal route behind branded builders:
+  - `apiRoutes.ts`: `API_ROUTES` (`/api/v1/*`), `API_ENDPOINTS` (stripped for `ApiClient`), `API_ROUTE_PATTERNS`, `STORAGE_BUCKETS`, `buildApiRoute`, `buildApiUrl`.
+  - `portalPaths.ts`: Branded `PortalRoutePath` and `portalPaths` builders for `apps/portal`.
+  - `adminPaths.ts`: Branded `AdminRoutePath`, `isAllowedAdminPath` (`v1 MVP` 3-screen + `/login` allowlist), and `adminPaths` builders for `apps/admin`.
+- **`GATE-NO-STRING-ROUTING` (`scripts/gates/gate-no-string-routing.ts`):** Rejects hardcoded internal `href="/..."`, `router.push/replace("/...")`, and `request({ path: "/..." })` literals outside `packages/core/src/routing/`.
+- **`GATE-NO-MOCK-DATA` (`scripts/gates/gate-no-mock-data.ts`):** Rejects `MOCK_*`/`SEED_*`/`SAMPLE_*`/`FAKE_*`/`DUMMY_*` constants, mock camelCase identifiers (`mockTickets`, `seedUsers`, etc.), and duplicated taxonomy arrays or department/category literals outside `@ccs/core/taxonomy`.
+- **Companion gates:** `GATE-ENV-SSOT` (`scripts/gates/gate-environment-ssot.ts`) and `GATE-UI-SEAM` (`scripts/gates/gate-ui-seam.ts`).

@@ -54,7 +54,7 @@
 
 .attachmentList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--ccs-space-xl) * 4), 1fr));
   gap: var(--ccs-space-sm);
   margin: 0;
   padding: 0;
@@ -73,7 +73,7 @@
 
 .attachmentThumb {
   inline-size: 100%;
-  block-size: 5.5rem;
+  block-size: calc(var(--ccs-control-height) * 2 + var(--ccs-space-sm));
   object-fit: cover;
   border-radius: var(--ccs-radius-sm);
 }
@@ -86,7 +86,7 @@
 }
 
 .receiptWrap {
-  max-inline-size: 36rem;
+  max-inline-size: calc(var(--ccs-sidebar-width) * 2 + var(--ccs-header-height));
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -104,8 +104,8 @@
 .receiptIcon {
   display: inline-grid;
   place-items: center;
-  inline-size: 3.5rem;
-  block-size: 3.5rem;
+  inline-size: calc(var(--ccs-table-row-height) + var(--ccs-space-sm));
+  block-size: calc(var(--ccs-table-row-height) + var(--ccs-space-sm));
   border-radius: var(--ccs-radius-pill);
   background-color: var(--ccs-status-success-bg);
   color: var(--ccs-status-success-fg);

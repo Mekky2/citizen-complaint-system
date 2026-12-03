@@ -1,9 +1,11 @@
 'use client';
 
 import {
+  adminPaths,
   type CategoryKey,
   formatDateTime,
   formatSeverity,
+  formatStaffRole,
   formatTicketStatus,
   getDepartmentLabel,
   getGoogleMapsUrl,
@@ -20,6 +22,7 @@ import {
   AppCopyButton,
   AppErrorBanner,
   AppIcon,
+  AppOperatorCard,
   AppPageHeader,
   AppStatusPill,
   AppText,
@@ -122,6 +125,12 @@ export function TicketDetailRendition({
     ? ticket.attachments.filter((item) => item.kind === 'citizen')
     : [];
   const proofAttachments = ticket ? ticket.attachments.filter((item) => item.kind === 'proof') : [];
+  const operatorDisplayName = profile.full_name ?? profile.email ?? 'Department Reviewer';
+  const latestHumanAudit = ticket
+    ? [...ticket.audit_log]
+        .reverse()
+        .find((entry) => entry.actor_id !== 'system' && entry.to_status !== 'Received')
+    : undefined;
 
   return (
     <AdminShell profile={profile} isOnline={isOnline} onSignOut={onSignOut} signingOut={signingOut}>
@@ -135,7 +144,7 @@ export function TicketDetailRendition({
           }
           icon="fileText"
           breadcrumb={
-            <Link href="/" className={classes['backLink']}>
+            <Link href={adminPaths.queue()} className={classes['backLink']}>
               <AppIcon name="arrowLeft" size={14} />
               <span>Back to Department Queue</span>
             </Link>
@@ -187,7 +196,7 @@ export function TicketDetailRendition({
         ) : null}
 
         {ticket !== undefined ? (
-          <div className={classes['grid']}>
+          <div className="ccs-split-8-4">
             <div className={classes['primaryColumn']}>
               <AppCard
                 title="Citizen Complaint Details"
@@ -258,38 +267,6 @@ export function TicketDetailRendition({
                 </div>
               </AppCard>
 
-              <TicketMediaGalleryComponent
-                title="Citizen Photos"
-                subtitle="Evidence uploaded by the citizen from the portal"
-                attachments={citizenAttachments}
-                signedUrls={signedUrls}
-                emptyMessage="No citizen photos were attached to this complaint."
-              />
-
-              <TicketMediaGalleryComponent
-                title="Maintenance Proof & Completion Report"
-                subtitle="Field evidence uploaded from the maintenance team workspace"
-                attachments={proofAttachments}
-                signedUrls={signedUrls}
-                completionReport={ticket.completion_report}
-                emptyMessage="No maintenance proof has been submitted yet."
-              />
-            </div>
-
-            <div className={classes['secondaryColumn']}>
-              <AiRecommendationsCardComponent
-                ticket={ticket}
-                overrideCategory={overrideCategory}
-                overrideSeverity={overrideSeverity}
-                overrideNote={overrideNote}
-                overrideError={overrideError}
-                savingOverride={savingOverride}
-                onCategoryChange={onOverrideCategoryChange}
-                onSeverityChange={onOverrideSeverityChange}
-                onNoteChange={onOverrideNoteChange}
-                onSaveOverride={onSaveOverride}
-              />
-
               <TicketActionsComponent
                 ticket={ticket}
                 teams={teams}
@@ -314,6 +291,55 @@ export function TicketDetailRendition({
                 onAssignTeam={onAssignTeam}
                 onConfirmProof={onConfirmProof}
                 onRejectProofConfirm={onRejectProofConfirm}
+              />
+
+              <TicketMediaGalleryComponent
+                title="Citizen Photos"
+                subtitle="Evidence uploaded by the citizen from the portal"
+                attachments={citizenAttachments}
+                signedUrls={signedUrls}
+                emptyMessage="No citizen photos were attached to this complaint."
+              />
+
+              <TicketMediaGalleryComponent
+                title="Maintenance Proof & Completion Report"
+                subtitle="Field evidence uploaded from the maintenance team workspace"
+                attachments={proofAttachments}
+                signedUrls={signedUrls}
+                completionReport={ticket.completion_report}
+                emptyMessage="No maintenance proof has been submitted yet."
+              />
+            </div>
+
+            <div className={`ccs-sticky-rail ${classes['secondaryColumn']}`}>
+              <AiRecommendationsCardComponent
+                ticket={ticket}
+                overrideCategory={overrideCategory}
+                overrideSeverity={overrideSeverity}
+                overrideNote={overrideNote}
+                overrideError={overrideError}
+                savingOverride={savingOverride}
+                onCategoryChange={onOverrideCategoryChange}
+                onSeverityChange={onOverrideSeverityChange}
+                onNoteChange={onOverrideNoteChange}
+                onSaveOverride={onSaveOverride}
+              />
+
+              <AppOperatorCard
+                operatorName={operatorDisplayName}
+                operatorRole={formatStaffRole(profile.role, 'en')}
+                timestamp={formatDateTime(latestHumanAudit?.created_at ?? ticket.updated_at, 'en')}
+                stampLabel={ticket.status === 'Pending' ? 'Officer Review' : 'Human-in-the-Loop'}
+                rationale={
+                  ticket.status === 'Pending'
+                    ? ticket.needs_manual_review
+                      ? 'Manual Review'
+                      : 'Awaiting Decision'
+                    : formatTicketStatus(ticket.status, 'en')
+                }
+                rationaleTone={
+                  ticket.status === 'Pending' ? 'warning' : STATUS_TONE_MAP[ticket.status]
+                }
               />
 
               <TicketAuditLogComponent entries={ticket.audit_log} />

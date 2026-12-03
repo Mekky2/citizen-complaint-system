@@ -10,20 +10,20 @@ import { Cause } from 'effect';
 
 export const SEVERITY_TONE_MAP: Readonly<Record<SeverityLevel, AppTone>> = {
   Critical: 'danger',
-  High: 'warning',
-  Medium: 'info',
-  Low: 'neutral',
-  Unclassified: 'warning',
+  High: 'danger',
+  Medium: 'warning',
+  Low: 'info',
+  Unclassified: 'neutral',
 };
 
 export const STATUS_TONE_MAP: Readonly<Record<TicketStatus, AppTone>> = {
   Received: 'neutral',
   Declined: 'danger',
   Pending: 'warning',
-  Approved: 'info',
-  Dismissed: 'neutral',
-  'In Progress': 'info',
-  Verifying: 'warning',
+  Approved: 'brand',
+  Dismissed: 'danger',
+  'In Progress': 'brand',
+  Verifying: 'brand',
   Done: 'success',
 };
 

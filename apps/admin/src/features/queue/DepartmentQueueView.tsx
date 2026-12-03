@@ -1,6 +1,6 @@
 'use client';
 
-import type { SeverityLevel, VisibleQueueStatus } from '@ccs/core';
+import { adminPaths, type SeverityLevel, type VisibleQueueStatus } from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
@@ -55,7 +55,7 @@ export function DepartmentQueueView() {
 
   const handleSignOut = useCallback(() => {
     void signOutMutation.execute(undefined).then(() => {
-      router.replace('/login');
+      router.replace(adminPaths.login());
     });
   }, [signOutMutation, router]);
 
@@ -85,7 +85,7 @@ export function DepartmentQueueView() {
       <StaffGateRendition
         mode="forbidden"
         message="Department Queue is restricted to Department Reviewers. Maintenance crew members work from Maintenance Tasks."
-        fallbackHref="/maintenance"
+        fallbackHref={adminPaths.maintenance()}
         fallbackLabel="Open Maintenance Tasks"
       />
     );

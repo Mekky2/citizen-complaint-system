@@ -14,6 +14,8 @@ export {
 export {
   BaseAlert,
   type BaseAlertProps,
+  BaseAvatar,
+  type BaseAvatarProps,
   BaseBadge,
   type BaseBadgeProps,
   BaseEmptyState,

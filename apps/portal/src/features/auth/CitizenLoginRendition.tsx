@@ -1,5 +1,6 @@
 'use client';
 
+import { portalPaths } from '@ccs/core/routing';
 import type { Locale } from '@ccs/core/types';
 import {
   AppButton,
@@ -97,7 +98,7 @@ export function CitizenLoginRendition({
         <AppText size="sm" tone="muted">
           {copy.loginFooterPrompt}
         </AppText>
-        <Link href="/register" className={classes['footerLink']}>
+        <Link href={portalPaths.register()} className={classes['footerLink']}>
           {copy.navRegister}
         </Link>
       </div>

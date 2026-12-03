@@ -16,7 +16,7 @@
   border-radius: var(--ccs-radius-control);
   border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
   background-color: var(--ccs-surface-sunken);
-  block-size: var(--ccs-map-height, 20rem);
+  block-size: var(--ccs-map-height, calc(var(--ccs-sidebar-width) + var(--ccs-header-height)));
 }
 
 .mapCanvas {
@@ -30,7 +30,7 @@
   border-radius: var(--ccs-radius-control);
   border: var(--ccs-border-width-thin) dashed var(--ccs-border-strong);
   background-color: var(--ccs-surface-sunken);
-  block-size: var(--ccs-map-height, 20rem);
+  block-size: var(--ccs-map-height, calc(var(--ccs-sidebar-width) + var(--ccs-header-height)));
   color: var(--ccs-text-muted);
 }
 
@@ -41,8 +41,8 @@
 
 .pinMarkerDot {
   display: block;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
+  inline-size: calc(var(--ccs-space-md) + var(--ccs-space-xs));
+  block-size: calc(var(--ccs-space-md) + var(--ccs-space-xs));
   border-radius: var(--ccs-radius-pill);
   background-color: var(--ccs-brand-primary);
   border: var(--ccs-border-width-focus) solid var(--ccs-surface-elevated);
@@ -64,5 +64,5 @@
 
 .coordsInputWrap {
   flex: 1;
-  min-inline-size: 13rem;
+  min-inline-size: calc(var(--ccs-sidebar-width) - var(--ccs-table-row-height));
 }

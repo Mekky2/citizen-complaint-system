@@ -1,5 +1,5 @@
 .centerWrap {
-  min-block-size: 100vh;
+  min-block-size: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,7 +10,7 @@
 
 .cardBox {
   inline-size: 100%;
-  max-inline-size: 32rem;
+  max-inline-size: calc(var(--ccs-sidebar-width) * 2);
 }
 
 .actions {

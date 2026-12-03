@@ -1,11 +1,11 @@
 'use client';
 
-import { type AttachmentInput, CompleteTaskSchema, type TicketId } from '@ccs/core';
+import { type AttachmentInput, adminPaths, CompleteTaskSchema, type TicketId } from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import type { AppFileRejection, AppFileWithPath } from '@ccs/ui/adaptive';
 import { Effect } from 'effect';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   completeMaintenanceTaskEffect,
   fetchMaintenanceTasksEffect,
@@ -14,7 +14,11 @@ import {
 } from '../../lib/staffClient';
 import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
-import { extractCauseErrorMessage, formatAppErrorMessage } from '../../shared/ticketPresentation';
+import {
+  extractCauseErrorMessage,
+  formatAppErrorMessage,
+  SEVERITY_SORT_ORDER,
+} from '../../shared/ticketPresentation';
 import { MaintenanceTasksRendition, type TaskDraftState } from './MaintenanceTasksRendition';
 
 const MAX_PROOF_FILES = 5;
@@ -47,8 +51,26 @@ export function MaintenanceTasksView() {
   );
 
   const [drafts, setDrafts] = useState<Readonly<Record<string, TaskDraftState>>>({});
+  const [selectedTicketId, setSelectedTicketId] = useState<TicketId | null>(null);
   const [activeUploadTicketId, setActiveUploadTicketId] = useState<TicketId | null>(null);
   const [activeSubmitTicketId, setActiveSubmitTicketId] = useState<TicketId | null>(null);
+
+  const sortedTasks = useMemo(
+    () =>
+      [...(tasksState.data ?? [])].sort((a, b) => {
+        const rankDiff = SEVERITY_SORT_ORDER[a.severity] - SEVERITY_SORT_ORDER[b.severity];
+        if (rankDiff !== 0) {
+          return rankDiff;
+        }
+        return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+      }),
+    [tasksState.data],
+  );
+
+  const selectedTask = useMemo(
+    () => sortedTasks.find((task) => task.ticket_id === selectedTicketId) ?? sortedTasks[0],
+    [sortedTasks, selectedTicketId],
+  );
 
   const signOutMutation = useMutationState(() => signOutStaffEffect());
 
@@ -83,7 +105,7 @@ export function MaintenanceTasksView() {
 
   const handleSignOut = useCallback(() => {
     void signOutMutation.execute(undefined).then(() => {
-      router.replace('/login');
+      router.replace(adminPaths.login());
     });
   }, [signOutMutation, router]);
 
@@ -262,7 +284,7 @@ export function MaintenanceTasksView() {
       <StaffGateRendition
         mode="forbidden"
         message="Maintenance Tasks is scoped to Maintenance Crew accounts assigned to a field team."
-        fallbackHref="/"
+        fallbackHref={adminPaths.queue()}
         fallbackLabel="Return to Department Queue"
       />
     );
@@ -274,7 +296,9 @@ export function MaintenanceTasksView() {
       isOnline={network.isOnline}
       signingOut={signOutMutation.isLoading}
       onSignOut={handleSignOut}
-      tasks={tasksState.data ?? []}
+      tasks={sortedTasks}
+      selectedTask={selectedTask}
+      onSelectTask={setSelectedTicketId}
       loading={tasksState.isLoading}
       loadError={
         tasksState.isError && tasksState.error !== undefined

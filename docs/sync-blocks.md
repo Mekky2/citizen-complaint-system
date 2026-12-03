@@ -30,8 +30,30 @@
 
 | Location | Line anchor | What this home carries |
 |---|---|---|
-| `docs/tech/deployment.md` | Env section | Canonical list of required variables (`SUPABASE_URL`, `*_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`) |
-| `.env.example`, `apps/*/.env.example` | L1–end | Developer placeholder templates (never legacy `anon`/`service_role`) |
-| `packages/core/src/env/index.ts` | L1–end | Zod-validated frontend `Env` SSOT (`NEXT_PUBLIC_*`) |
-| `apps/backend/app/config.py` | L1–end | `pydantic-settings` backend `Settings` SSOT |
+| `docs/tech/deployment.md` | Configuration section | Canonical list of required variables (`CCS_ENV`, `NEXT_PUBLIC_CCS_ENV`, `SUPABASE_URL`, `*_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL`) |
+| `.env.example`, `.env.{dev,test,staging,production}.example` | L1–end | Mode-scoped developer placeholder templates (never legacy `anon`/`service_role`) |
+| `packages/core/src/env/` (`index`, `modes`, `registry`, `nextPublicSeam`, `shorthands`) | L1–end | Zod-validated frontend `Env` SSOT (`NEXT_PUBLIC_*`, `CCS_ENV` modes, registry) |
+| `apps/backend/app/config.py` | L1–end | `pydantic-settings` backend `Settings` SSOT (`ccs_env` modes + non-dev fail-fast validator) |
+| `scripts/gates/gate-environment-ssot.ts` | L1–end | Static gate (`GATE-ENV-SSOT`) enforcing `Env` SSOT, loopback allowlist, and `.env.*.example` parity |
+
+## 5. Typed Routing & API Contracts
+
+| Location | Line anchor | What this home carries |
+|---|---|---|
+| `docs/tech/contracts.md` | L8–L132 | Authoritative `/api/v1/*` endpoint paths & `complaints`/`proofs` storage bucket names |
+| `packages/core/src/routing/apiRoutes.ts` | L1–end | `API_ROUTES`, `API_ENDPOINTS`, `API_ROUTE_PATTERNS`, `STORAGE_BUCKETS`, typed URL builders |
+| `packages/core/src/routing/portalPaths.ts` | L1–end | Branded `PortalRoutePath` & `portalPaths` route builders |
+| `packages/core/src/routing/adminPaths.ts` | L1–end | Branded `AdminRoutePath` & `adminPaths` route builders (`v1 MVP` allowlist) |
+| `apps/backend/app/routers/` & `apps/backend/app/api/` | L1–end | FastAPI HTTP routers implementing `/api/v1/*` routes |
+| `scripts/gates/gate-no-string-routing.ts` | L1–end | Static gate (`GATE-NO-STRING-ROUTING`) banning raw internal path literals outside `@ccs/core/routing` |
+
+## 6. Pages Inventory
+
+| Location | Line anchor | What this home carries |
+|---|---|---|
+| `docs/pages/index.md` | L1–end | Root route-mirroring map, redirects, splits, modals, exclusions, and open decisions |
+| `docs/pages/portal/index.md` & `docs/pages/portal/**` | L1–end | Citizen portal route specs (`/`, `/home`, `/submit`, `/track`, `/tickets`, `/tickets/[id]`, `/login`, `/register`, `/profile`) |
+| `docs/pages/admin/index.md` & `docs/pages/admin/**` | L1–end | Staff admin route specs (`/`, `/tickets/[id]`, `/maintenance`, `/login`) |
+| `apps/portal/src/app/**/page.tsx` | L1–end | Next.js portal route entrypoints |
+| `apps/admin/src/app/**/page.tsx` | L1–end | Next.js admin route entrypoints |
 

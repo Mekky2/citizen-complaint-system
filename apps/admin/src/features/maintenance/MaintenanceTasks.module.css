@@ -4,10 +4,50 @@
   gap: var(--ccs-space-lg);
 }
 
-.taskList {
+.tablePane {
+  min-inline-size: 0;
+}
+
+.railPane {
   display: flex;
   flex-direction: column;
-  gap: var(--ccs-gutter);
+  gap: var(--ccs-space-md);
+  min-inline-size: 0;
+}
+
+.ticketIdText {
+  font-family: var(--ccs-font-mono);
+  font-weight: 700;
+  color: var(--ccs-text-brand);
+}
+
+.issueCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  max-inline-size: var(--ccs-sidebar-width);
+}
+
+.issueDescription {
+  font-weight: 600;
+  color: var(--ccs-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.issueAddress {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dossierStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
 }
 
 .metaBadges {
@@ -17,22 +57,7 @@
   gap: var(--ccs-space-xs);
 }
 
-.taskBody {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--ccs-gutter);
-  align-items: start;
-}
-
-.detailsPane {
-  grid-column: span 6;
-  display: flex;
-  flex-direction: column;
-  gap: var(--ccs-space-md);
-}
-
 .proofPane {
-  grid-column: span 6;
   display: flex;
   flex-direction: column;
   gap: var(--ccs-space-md);
@@ -41,13 +66,6 @@
   background-color: var(--ccs-surface-sunken);
   border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
   border-radius: var(--ccs-radius-control);
-}
-
-@media (max-width: 64rem) {
-  .detailsPane,
-  .proofPane {
-    grid-column: span 12;
-  }
 }
 
 .descriptionBox {
@@ -118,12 +136,4 @@
   font-family: var(--ccs-font-mono);
   font-size: var(--ccs-fs-xs);
   word-break: break-all;
-}
-
-.actionRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ccs-space-sm);
 }

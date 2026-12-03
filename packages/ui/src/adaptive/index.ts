@@ -38,6 +38,19 @@ export {
   AppTextInput,
   type AppTextInputProps,
 } from './AppInputs';
+export { AppOperatorCard, type AppOperatorCardProps } from './AppOperatorCard';
 export { AppPageHeader, type AppPageHeaderProps } from './AppPageHeader';
+export {
+  type AppSidebarNavItem,
+  type AppSidebarNavLinkComponentProps,
+  AppSidebarShell,
+  type AppSidebarShellProps,
+} from './AppSidebarShell';
 export { AppStatCard, type AppStatCardProps } from './AppStatCard';
 export { AppText, type AppTextProps, type AppTextTone } from './AppText';
+export {
+  AppTimeline,
+  type AppTimelineProps,
+  type AppTimelineStep,
+  type AppTimelineStepStatus,
+} from './AppTimeline';

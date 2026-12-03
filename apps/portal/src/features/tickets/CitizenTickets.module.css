@@ -6,7 +6,7 @@
 
 .statsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--ccs-sidebar-width), 1fr));
   gap: var(--ccs-space-md);
 }
 
@@ -18,7 +18,7 @@
 }
 
 .filterSelect {
-  min-inline-size: 13rem;
+  min-inline-size: calc(var(--ccs-sidebar-width) - var(--ccs-table-row-height));
 }
 
 .ticketList {
@@ -117,7 +117,10 @@
 
 .metaGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(calc(var(--ccs-sidebar-width) - var(--ccs-header-height)), 1fr)
+    );
   gap: var(--ccs-space-md);
   margin: 0;
 }

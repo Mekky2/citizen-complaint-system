@@ -1,6 +1,7 @@
 'use client';
 
 import { formatNumber } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { Locale } from '@ccs/core/types';
 import { AppButton, AppCard, AppIcon, type AppIconName, AppText } from '@ccs/ui/adaptive';
 import Link from 'next/link';
@@ -50,7 +51,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
           <h1 className={classes['heroTitle']}>{copy.landingHeroTitle}</h1>
           <p className={classes['heroBody']}>{copy.landingHeroBody}</p>
           <div className={classes['heroActions']}>
-            <Link href="/submit" className={classes['linkButton']}>
+            <Link href={portalPaths.submit()} className={classes['linkButton']}>
               <AppButton
                 variant="secondary"
                 size="md"
@@ -59,12 +60,12 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
                 {copy.landingCtaSubmit}
               </AppButton>
             </Link>
-            <Link href="/track" className={classes['heroSecondaryLink']}>
+            <Link href={portalPaths.track()} className={classes['heroSecondaryLink']}>
               <AppIcon name="search" size={16} />
               <span>{copy.landingCtaTrack}</span>
             </Link>
             {isAuthenticated ? (
-              <Link href="/home" className={classes['heroSecondaryLink']}>
+              <Link href={portalPaths.home()} className={classes['heroSecondaryLink']}>
                 <AppIcon name="clipboardList" size={16} />
                 <span>{copy.landingCtaTickets}</span>
               </Link>
@@ -120,7 +121,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
             {copy.landingBottomBody}
           </AppText>
         </div>
-        <Link href="/submit" className={classes['linkButton']}>
+        <Link href={portalPaths.submit()} className={classes['linkButton']}>
           <AppButton variant="primary" size="md" leftSection={<AppIcon name="send" size={16} />}>
             {copy.landingCtaSubmit}
           </AppButton>

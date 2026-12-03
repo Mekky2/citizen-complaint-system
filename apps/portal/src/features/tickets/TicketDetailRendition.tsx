@@ -1,6 +1,7 @@
 'use client';
 
 import { formatDateTime, formatNumber, formatTicketStatus, getGoogleMapsUrl } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { TicketDetail } from '@ccs/core/schemas';
 import { getCategoryLabel, getDepartmentLabel } from '@ccs/core/taxonomy';
 import type { Locale } from '@ccs/core/types';
@@ -41,7 +42,7 @@ export function TicketDetailRendition({ locale, outcome, onRetry }: TicketDetail
 
   return (
     <div className={classes['root']}>
-      <Link href="/tickets" className={classes['backLink']}>
+      <Link href={portalPaths.tickets()} className={classes['backLink']}>
         <AppIcon name={locale === 'ar' ? 'arrowRight' : 'arrowLeft'} size={16} />
         <span>{copy.backToTickets}</span>
       </Link>
@@ -52,7 +53,7 @@ export function TicketDetailRendition({ locale, outcome, onRetry }: TicketDetail
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
-            <Link href="/login" className={classes['linkButton']}>
+            <Link href={portalPaths.login()} className={classes['linkButton']}>
               <AppButton variant="primary" size="sm">
                 {copy.navLogin}
               </AppButton>

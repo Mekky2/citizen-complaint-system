@@ -1,6 +1,7 @@
 'use client';
 
 import { maskNationalId } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { Locale } from '@ccs/core/types';
 import {
   AppBidiText,
@@ -46,7 +47,7 @@ export function CitizenProfileRendition({
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
-            <Link href="/login" className={classes['linkButton']}>
+            <Link href={portalPaths.login()} className={classes['linkButton']}>
               <AppButton variant="primary" size="sm">
                 {copy.navLogin}
               </AppButton>

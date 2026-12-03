@@ -1,6 +1,7 @@
 'use client';
 
 import { formatRelativeTime, formatTicketStatus } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { TicketSummary } from '@ccs/core/schemas';
 import { getCategoryLabel, getDepartmentLabel } from '@ccs/core/taxonomy';
 import type { Locale } from '@ccs/core/types';
@@ -20,7 +21,7 @@ export function TicketRowComponent({ ticket, locale }: TicketRowComponentProps) 
   const categoryLabel = ticket.category ? getCategoryLabel(ticket.category, locale) : undefined;
 
   return (
-    <Link href={`/tickets/${ticket.ticket_id}`} className={classes['ticketRowLink']}>
+    <Link href={portalPaths.ticketDetail(ticket.ticket_id)} className={classes['ticketRowLink']}>
       <div className={classes['ticketRowHeader']}>
         <div className={classes['ticketRowMeta']}>
           <span className={classes['ticketCode']} dir="ltr">

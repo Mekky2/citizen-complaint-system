@@ -1,6 +1,7 @@
 'use client';
 
 import { formatTicketStatus } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { TicketSummary } from '@ccs/core/schemas';
 import { type Locale, TICKET_STATUSES, type TicketStatus } from '@ccs/core/types';
 import {
@@ -54,7 +55,7 @@ export function MyTicketsRendition({
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
-            <Link href="/login" className={classes['linkButton']}>
+            <Link href={portalPaths.login()} className={classes['linkButton']}>
               <AppButton variant="primary" size="sm">
                 {copy.navLogin}
               </AppButton>
@@ -140,7 +141,7 @@ export function MyTicketsRendition({
             description={selectedStatus ? undefined : copy.emptyTicketsBody}
             action={
               !selectedStatus ? (
-                <Link href="/submit" className={classes['linkButton']}>
+                <Link href={portalPaths.submit()} className={classes['linkButton']}>
                   <AppButton
                     variant="primary"
                     size="sm"

@@ -4,6 +4,8 @@
   "globalDependencies": ["tsconfig.base.json", "biome.json"],
   "globalEnv": [
     "NODE_ENV",
+    "CCS_ENV",
+    "NEXT_PUBLIC_CCS_ENV",
     "NEXT_PUBLIC_API_URL",
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
@@ -25,4 +27,3 @@
     }
   }
 }
-

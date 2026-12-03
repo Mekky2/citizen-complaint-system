@@ -1,5 +1,6 @@
 'use client';
 
+import { type PortalRoutePath, portalPaths } from '@ccs/core/routing';
 import type { Locale } from '@ccs/core/types';
 import { AppButton, AppErrorBanner, AppIcon, type AppIconName, AppText } from '@ccs/ui/adaptive';
 import Link from 'next/link';
@@ -8,7 +9,7 @@ import { getPortalCopy } from './messages';
 import classes from './PortalShell.module.css';
 
 export interface PortalNavItem {
-  readonly href: string;
+  readonly href: PortalRoutePath;
   readonly label: string;
   readonly icon: AppIconName;
 }
@@ -27,9 +28,10 @@ export interface PortalShellRenditionProps {
   readonly onLogout: () => void;
 }
 
-function isRouteActive(activePath: string, href: string): boolean {
-  if (href === '/') {
-    return activePath === '/';
+function isRouteActive(activePath: string, href: PortalRoutePath): boolean {
+  const landingPath = portalPaths.landing();
+  if (href === landingPath) {
+    return activePath === landingPath;
   }
   return activePath === href || activePath.startsWith(`${href}/`);
 }
@@ -51,24 +53,28 @@ export function PortalShellRendition({
 
   const navItems: readonly PortalNavItem[] = isAuthenticated
     ? [
-        { href: '/home', label: copy.navCitizenHome, icon: 'clipboardList' },
-        { href: '/submit', label: copy.navSubmit, icon: 'plus' },
-        { href: '/track', label: copy.navTrack, icon: 'search' },
-        { href: '/tickets', label: copy.navMyTickets, icon: 'fileText' },
-        { href: '/profile', label: copy.navProfile, icon: 'user' },
+        { href: portalPaths.home(), label: copy.navCitizenHome, icon: 'clipboardList' },
+        { href: portalPaths.submit(), label: copy.navSubmit, icon: 'plus' },
+        { href: portalPaths.track(), label: copy.navTrack, icon: 'search' },
+        { href: portalPaths.tickets(), label: copy.navMyTickets, icon: 'fileText' },
+        { href: portalPaths.profile(), label: copy.navProfile, icon: 'user' },
       ]
     : [
-        { href: '/', label: copy.navHome, icon: 'building' },
-        { href: '/submit', label: copy.navSubmit, icon: 'plus' },
-        { href: '/track', label: copy.navTrack, icon: 'search' },
-        { href: '/tickets', label: copy.navMyTickets, icon: 'fileText' },
+        { href: portalPaths.landing(), label: copy.navHome, icon: 'building' },
+        { href: portalPaths.submit(), label: copy.navSubmit, icon: 'plus' },
+        { href: portalPaths.track(), label: copy.navTrack, icon: 'search' },
+        { href: portalPaths.tickets(), label: copy.navMyTickets, icon: 'fileText' },
       ];
 
   return (
     <div className={classes['shell']}>
       <header className={classes['header']}>
         <div className={classes['headerInner']}>
-          <Link href="/" className={classes['brandLink']} onClick={onCloseMobileMenu}>
+          <Link
+            href={portalPaths.landing()}
+            className={classes['brandLink']}
+            onClick={onCloseMobileMenu}
+          >
             <span className={classes['brandMark']} aria-hidden="true">
               <AppIcon name="shieldAlert" size={20} />
             </span>
@@ -123,11 +129,11 @@ export function PortalShellRendition({
                 </>
               ) : (
                 <>
-                  <Link href="/login" className={classes['navLink']}>
+                  <Link href={portalPaths.login()} className={classes['navLink']}>
                     {copy.navLogin}
                   </Link>
                   <Link
-                    href="/register"
+                    href={portalPaths.register()}
                     className={`${classes['navLink'] ?? ''} ${classes['navLinkActive'] ?? ''}`.trim()}
                   >
                     {copy.navRegister}
@@ -181,11 +187,15 @@ export function PortalShellRendition({
               </AppButton>
             ) : (
               <>
-                <Link href="/login" onClick={onCloseMobileMenu} className={classes['navLink']}>
+                <Link
+                  href={portalPaths.login()}
+                  onClick={onCloseMobileMenu}
+                  className={classes['navLink']}
+                >
                   {copy.navLogin}
                 </Link>
                 <Link
-                  href="/register"
+                  href={portalPaths.register()}
                   onClick={onCloseMobileMenu}
                   className={`${classes['navLink'] ?? ''} ${classes['navLinkActive'] ?? ''}`.trim()}
                 >
@@ -211,13 +221,13 @@ export function PortalShellRendition({
             {copy.footerNote}
           </AppText>
           <div className={classes['footerLinks']}>
-            <Link href="/submit" className={classes['footerLink']}>
+            <Link href={portalPaths.submit()} className={classes['footerLink']}>
               {copy.navSubmit}
             </Link>
-            <Link href="/track" className={classes['footerLink']}>
+            <Link href={portalPaths.track()} className={classes['footerLink']}>
               {copy.navTrack}
             </Link>
-            <Link href="/tickets" className={classes['footerLink']}>
+            <Link href={portalPaths.tickets()} className={classes['footerLink']}>
               {copy.navMyTickets}
             </Link>
           </div>

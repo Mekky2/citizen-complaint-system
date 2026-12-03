@@ -68,3 +68,13 @@
 .toneSuccess .dot {
   background-color: var(--ccs-status-success-dot);
 }
+
+.toneBrand {
+  background-color: var(--ccs-status-brand-bg);
+  color: var(--ccs-status-brand-fg);
+  border-color: var(--ccs-status-brand-border);
+}
+
+.toneBrand .dot {
+  background-color: var(--ccs-status-brand-dot);
+}

@@ -37,6 +37,8 @@ Never mix requirements, schemas, or rules across active and deferred dimensions.
 |---|---|
 | `docs/README.md` | Master wiki map of all product, tech, and decision documents |
 | `docs/plan.md` | v4.0 MVP roadmap (Phases 0–9), exit criteria, risks, and 33-story traceability |
+| `docs/pages/index.md` | Route-mirroring screen inventory, redirects, splits, modals, and exclusions for `apps/portal` & `apps/admin` |
+| `docs/sync-blocks.md` | Multi-home semantic sync tables (taxonomy, contracts, state machine, Env SSOT, routing, pages) |
 | `docs/structure.md` | Ownership boundaries and allowed dependency directions across `apps/*` and `packages/*` |
 | `docs/tech/architecture.md` | System Mermaid flow across Next.js apps, shared packages, Supabase Local, FastAPI, Worker, and Groq |
 | `docs/tech/frontend-typing-and-stack.md` | Monorepo frontend toolchain (Turbo, Bun, Biome, Effect v4, Zod v4, strict `tsconfig.base.json`) and `/typing` hardening rules |
@@ -78,13 +80,13 @@ All procedural and policy rules live **inline** in this section by user choice. 
 ### 3.2 Execution & Tooling
 - **Shell:** PowerShell on Windows. Run **one command at a time** — avoid fragile chaining (`&&`/`||`) and complex pipes that hide non-zero exit codes or hang on interactive prompts. Always pass non-interactive flags.
 - **Python (`apps/backend/`, `packages/agents/`):** Use **`uv`** with **`hatchling`** build backend and project-local `.venv` exclusively (`uv sync`, `uv run pytest`, `uv run ruff check`, `uv run mypy`). Never invoke global `pip` or `python` directly.
-- **JavaScript / TypeScript Monorepo (`apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`):** Use **`bun`**, **`bunx`**, **`turbo`**, and **`biome`** exclusively (`bun install`, `bun run dev`, `bun run build`, `bun run check`, `bunx supabase`). Never use `npm`, `npx`, `pnpm`, `yarn`, `eslint`, `oxlint`, or `prettier`.
+- **JavaScript / TypeScript Monorepo (`apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`, `scripts/`):** Use **`bun`**, **`bunx`**, **`turbo`**, and **`biome`** exclusively (`bun install`, `bun run dev`, `bun run build`, `bun run check`, `bunx supabase`). `bun run check` executes `biome check .` plus `scripts/check.ts` (4 static gates: `GATE-ENV-SSOT`, `GATE-UI-SEAM`, `GATE-NO-STRING-ROUTING`, `GATE-NO-MOCK-DATA`). Operational root scripts: `bun run env:run`, `bun run seed`, `bun run user:create`, `bun run user:delete`. Never use `npm`, `npx`, `pnpm`, `yarn`, `eslint`, `oxlint`, or `prettier`.
 - **Scratch scripts:** Place temporary inspection or debug scripts in `scratch/` (private per Section 7) and delete them once the check completes.
 
 ### 3.3 Environment & Secrets
-- **Single Source of Truth (`Env`):** Every unit reads runtime configuration solely through one centralized typed `Env` class or namespace (`pydantic-settings` `Env` in Python; typed `Env` module in Next.js) that validates at startup and fails fast on missing or unknown keys. Never scatter raw `os.getenv`, `os.environ`, or `process.env` reads across application code.
-- **`.env` prohibition:** Agents never edit real `.env` files, never commit secrets, and never print secret values to stdout or reports.
-- **Permitted route:** When a new variable is needed, add it to the typed `Env` schema, document it in `.env.example` and `docs/tech/deployment.md` (Section 19 sync block), and ask the user to populate the real value in `.env`.
+- **Single Source of Truth (`Env`):** Every unit reads runtime configuration solely through one centralized typed `Env` class or namespace (`pydantic-settings` `Settings`/`Env` in Python; typed `Env` module in `@ccs/core/env`) governed by canonical mode `CCS_ENV` / `NEXT_PUBLIC_CCS_ENV` (`dev | test | staging | production`) with fail-fast non-dev guards rejecting placeholder secrets and loopback URLs in `staging`/`production`. Never scatter raw `os.getenv`, `os.environ`, or `process.env` reads across application code.
+- **`.env` prohibition:** Agents never edit real `.env` / `.env.<mode>` files, never commit secrets, and never print secret values to stdout or reports. Run mode-isolated local commands via `bun run env:run -- --env=<mode> -- <cmd>`.
+- **Permitted route:** When a new variable is needed, add it to the typed `Env` schema, document it in `.env.example` / `.env.<mode>.example` and `docs/tech/deployment.md` (Section 19 sync block), and ask the user to populate the real value in `.env`.
 
 ### 3.4 Debugging & Verification
 - Reproduce with the smallest failing unit/integration test or local curl before editing code.
@@ -112,7 +114,7 @@ All procedural and policy rules live **inline** in this section by user choice. 
 
 | Location | Scope | Use for |
 |---|---|---|
-| `admin_dashboard_mvp.html` (local reference) | Directional / structural only | Layout density, 3-screen `admin-web` flow (Queue + 4 KPIs, Detail & Verification, Maintenance Tasks), and visual tokens — **not** language (target `admin-web` is English-only LTR per `docs/tech/localization.md`) |
+| `apps/admin/prototype/dashboard.html` (local reference) | Directional / structural only | Layout density, 3-screen `admin-web` flow (Queue + 4 KPIs, Detail & Verification, Maintenance Tasks), and visual tokens — **not** language (target `admin-web` is English-only LTR per `docs/tech/localization.md`) |
 | `stitch_*` / raw Stitch prototype archives (private per Section 7) | Excluded / reference only | Color/spacing palette (`DESIGN.md`) only; **never** implement cut Stitch features (live map, executive analytics page, PDF/Excel exports, SLA gauges, 9-stage stepper, crew chat, GPS before/after photos, or crew blocker statuses) |
 
 Always obey `docs/plan.md` v4.0 and `docs/tech/localization.md` over any visual prototype. Never treat a prototype as pixel-parity spec.
@@ -168,8 +170,8 @@ The full AGENTS.md binds you like the main agent; scope narrows ACTIONS (do not 
    Read in full before deciding: docs/README.md, docs/structure.md, plus TASK-SPECIFIC DOCS below. Indexes are routers; follow links.
 2. TASK-SPECIFIC DOCS - read every listed path in full and follow it over memory.
 3. SKILLS & DIRECTIVES - batch cohesive edits; verify codebase before contradicting docs; declare skills & docs consulted in your report.
-4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/TS = Turbo + Bun + Biome only (never npm/eslint/prettier); Supabase CLI = bunx supabase --agent no; scratch scripts in scratch/ deleted after use.
-5. ENV & DEBUG - all config via typed Env class/namespace (never edit .env or print secrets; update .env.example + Env schema; use Supabase Publishable/Secret keys, never legacy anon/service_role); debug read/write on Supabase Local only; use offline Groq fixtures; never bypass JWT/scoping/PII masking.
+4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/TS = Turbo + Bun + Biome + scripts/check.ts gates only (never npm/eslint/prettier); Supabase CLI = bunx supabase --agent no; scratch scripts in scratch/ deleted after use.
+5. ENV & DEBUG - all config via typed Env class/namespace with CCS_ENV mode SSOT (never edit .env/.env.* or print secrets; update .env.example/.env.<mode>.example + Env schema; use Supabase Publishable/Secret keys, never legacy anon/service_role); debug read/write on Supabase Local only; use offline Groq fixtures; never bypass JWT/scoping/PII masking.
 6. UNITS & DUPLICATION - search touched unit and packages/{core,ui} for existing helpers/modules before writing new code.
 7. REPORT - write .subagents/<name>-<yyyymmdd-HHmm>.md (goal, actions, files touched, decisions, verification + results, undecided items, skills/docs consulted) in addition to your reply.
 8. PRIVACY - never commit or quote externally: .subagents/, scratch/, stitch_*, .claude/, .cursor/, .qoder/, plans/, and all their generated outputs.
@@ -389,4 +391,4 @@ Writable meanings that live in more than one place must stay synchronized in **m
 
 - **Same-change duty:** Any edit changing one home's meaning updates every row of that block in the **same change** (Section 11 routes it) and re-anchors any moved line numbers. Discovering an unlisted multi-home meaning during review is a defect.
 - **Format:** One table per block inside `docs/sync-blocks.md`, with exact columns: `location | line anchor | what this home carries`.
-- **Location of the tables:** Read: `docs/sync-blocks.md` (tracked blocks: `Locked 16-Category Taxonomy`, `API & Worker Wire Contracts`, `Ticket Lifecycle State Machine`, `Environment Variables (Env SSOT)`).
+- **Location of the tables:** Read: `docs/sync-blocks.md` (tracked blocks: `Locked 16-Category Taxonomy`, `API & Worker Wire Contracts`, `Ticket Lifecycle State Machine`, `Environment Variables (Env SSOT)`, `Typed Routing & API Contracts`, `Pages Inventory`).

@@ -6,8 +6,42 @@ nowhere else — no module reaches into os.environ directly.
 """
 
 from functools import lru_cache
+from typing import Literal
+from urllib.parse import urlparse
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+CcsEnvMode = Literal["dev", "test", "staging", "production"]
+
+_CCS_ENV_ALIASES: dict[str, CcsEnvMode] = {
+    "dev": "dev",
+    "development": "dev",
+    "local": "dev",
+    "test": "test",
+    "testing": "test",
+    "staging": "staging",
+    "stage": "staging",
+    "prod": "production",
+    "production": "production",
+}
+
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _is_loopback_url(url: str) -> bool:
+    stripped = url.strip()
+    parsed = urlparse(stripped)
+    host = (parsed.hostname or "").lower()
+    if host in _LOOPBACK_HOSTS:
+        return True
+    lowered = stripped.lower()
+    return (
+        "://localhost" in lowered
+        or "://127.0.0.1" in lowered
+        or "@localhost" in lowered
+        or "@127.0.0.1" in lowered
+    )
 
 DEFAULT_LOCAL_DATABASE_URL = "postgresql+psycopg://postgres:postgres@127.0.0.1:54322/postgres"
 DEFAULT_CORS_ORIGINS = (
@@ -42,6 +76,7 @@ class Settings(BaseSettings):
     ai_service_shared_secret: str = "change-me-too"
 
     # --- App & CORS ---------------------------------------------------------
+    ccs_env: CcsEnvMode = "dev"
     environment: str = "development"
     app_env: str = "dev"
     cors_origins: str = DEFAULT_CORS_ORIGINS
@@ -132,6 +167,44 @@ class Settings(BaseSettings):
     upload_max_files: int = 5
     upload_max_mb: int = 5
     upload_allowed_types: str = "image/jpeg,image/png"
+
+    @field_validator("ccs_env", mode="before")
+    @classmethod
+    def _normalize_ccs_env(cls, value: object) -> str:
+        if value is None:
+            return "dev"
+        if isinstance(value, str):
+            normalized = value.strip().lower()
+            if not normalized:
+                return "dev"
+            if normalized in _CCS_ENV_ALIASES:
+                return _CCS_ENV_ALIASES[normalized]
+        raise ValueError(
+            f"Invalid ccs_env {value!r}; expected one of 'dev', 'test', 'staging', 'production'."
+        )
+
+    @model_validator(mode="after")
+    def _enforce_non_dev_security(self) -> "Settings":
+        if self.ccs_env not in ("staging", "production"):
+            return self
+
+        errors: list[str] = []
+        if self.jwt_secret_key.strip() in ("", "change-me"):
+            errors.append("jwt_secret_key must not use placeholder 'change-me' or be empty")
+        if not self.supabase_publishable_key.strip():
+            errors.append("supabase_publishable_key must be set")
+        if not self.supabase_secret_key.strip():
+            errors.append("supabase_secret_key must be set")
+        if _is_loopback_url(self.database_url):
+            errors.append("database_url must not point to localhost or 127.0.0.1")
+        if _is_loopback_url(self.supabase_url):
+            errors.append("supabase_url must not point to localhost or 127.0.0.1")
+
+        if errors:
+            raise ValueError(
+                f"Invalid configuration for ccs_env={self.ccs_env!r}: " + "; ".join(errors)
+            )
+        return self
 
 
 Env = Settings

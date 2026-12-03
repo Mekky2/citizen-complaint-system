@@ -1,0 +1,112 @@
+.timelineRoot {
+  --tl-bullet-size: var(--ccs-timeline-node-size);
+  --tl-line-width: var(--ccs-timeline-track-width);
+}
+
+.timelineRoot .item::before {
+  border-color: var(--ccs-timeline-track);
+}
+
+.timelineRoot .itemCompleted::before {
+  border-color: var(--ccs-timeline-active);
+}
+
+.timelineRoot .itemActive::before,
+.timelineRoot .itemPending::before {
+  border-color: var(--ccs-timeline-track);
+}
+
+.timelineRoot .itemBullet {
+  inline-size: var(--ccs-timeline-node-size);
+  block-size: var(--ccs-timeline-node-size);
+  border-width: var(--ccs-timeline-track-width);
+}
+
+.timelineRoot .bulletCompleted {
+  background-color: var(--ccs-timeline-done);
+  border-color: var(--ccs-timeline-done);
+  color: var(--ccs-text-on-brand);
+}
+
+.timelineRoot .bulletActive {
+  background-color: var(--ccs-surface-elevated);
+  border-color: var(--ccs-timeline-active);
+  color: var(--ccs-timeline-active);
+  box-shadow:
+    0 0 0 var(--ccs-border-width-focus) var(--ccs-timeline-active),
+    0 0 0 var(--ccs-space-xs) var(--ccs-timeline-pulse);
+  animation: ccsTimelinePulse 2s ease-in-out infinite;
+}
+
+.timelineRoot .bulletPending {
+  background-color: var(--ccs-timeline-pending);
+  border-color: var(--ccs-timeline-track);
+  color: var(--ccs-text-muted);
+}
+
+.activeCore {
+  inline-size: var(--ccs-space-sm);
+  block-size: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-timeline-active);
+}
+
+.itemTitle {
+  color: var(--ccs-text-primary);
+  font-size: var(--ccs-fs-md);
+  font-weight: 600;
+  text-align: start;
+}
+
+.itemBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  text-align: start;
+}
+
+.itemDescription {
+  color: var(--ccs-text-primary);
+  font-size: var(--ccs-fs-body-sm);
+  line-height: var(--ccs-lh-base);
+}
+
+.itemMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  margin-block-start: var(--ccs-space-2xs);
+}
+
+.itemTimestamp {
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.itemActor {
+  color: var(--ccs-text-muted);
+  font-size: var(--ccs-fs-xs);
+  font-weight: 600;
+}
+
+@keyframes ccsTimelinePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 var(--ccs-border-width-focus) var(--ccs-timeline-active),
+      0 0 0 var(--ccs-space-2xs) var(--ccs-timeline-pulse);
+  }
+  50% {
+    box-shadow:
+      0 0 0 var(--ccs-border-width-focus) var(--ccs-timeline-active),
+      0 0 0 var(--ccs-space-xs) var(--ccs-timeline-pulse);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timelineRoot .bulletActive {
+    animation: none;
+  }
+}

@@ -11,6 +11,7 @@ permission — link it. Restating it is how this set got duplicated once before.
 | Directory | Concern |
 |---|---|
 | [product/](product/README.md) | What the system is, who uses it, what v1 MVP delivers, and what is deferred |
+| [pages/](pages/index.md) | Route-mirroring page specs, redirects, modals, and exclusions for `apps/portal` & `apps/admin` |
 | [tech/](tech/README.md) | How it works: components, frontend stack/UI, statuses, taxonomy, pipeline, contracts, data, access, localization, local run & Railway deploy |
 | [decisions/](decisions/README.md) | Why it is this way: architecture records (`0001`–`0014`), the running decision log, open questions |
 | [plan.md](plan.md) | Delivery (v4.0 MVP): phases, tasks, milestones, risks, traceability |
@@ -27,6 +28,8 @@ permission — link it. Restating it is how this set got duplicated once before.
 | [product/user-stories/README.md](product/user-stories/README.md) | Story format, ID conventions, v1 MVP vs. deferred counts |
 | [structure.md](structure.md) | Which unit owns what, and what may depend on what |
 | [plan.md](plan.md) | Build order (Phases 0–9), task IDs, exit criteria, risks, story traceability |
+| [pages/index.md](pages/index.md) | Complete route-mirroring page inventory for `apps/portal` & `apps/admin` (redirects, splits, exclusions) |
+| [sync-blocks.md](sync-blocks.md) | Multi-home semantic invariants synchronized across docs, TypeScript, Python, and static gates |
 | [tech/architecture.md](tech/architecture.md) | Components, Mermaid flow diagram, and unit ownership |
 | [tech/frontend-typing-and-stack.md](tech/frontend-typing-and-stack.md) | Monorepo frontend toolchain (Turbo, Bun, Biome v2, Effect v4, Zod v4, strict TS) and `/typing` hardening rules |
 | [tech/frontend-ui-architecture.md](tech/frontend-ui-architecture.md) | Mantine 9 (`@ccs/ui`), `/pvc`, `/states`, and `/styling` (`build`) architecture |

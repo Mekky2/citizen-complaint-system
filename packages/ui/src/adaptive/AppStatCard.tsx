@@ -12,6 +12,7 @@ const TONE_ICON_CLASS_MAP: Record<AppTone, string | undefined> = {
   warning: classes['toneWarning'],
   danger: classes['toneDanger'],
   success: classes['toneSuccess'],
+  brand: classes['toneBrand'],
 };
 
 export interface AppStatCardProps {

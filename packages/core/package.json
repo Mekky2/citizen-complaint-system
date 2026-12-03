@@ -11,6 +11,7 @@
     "./errors": "./src/errors/index.ts",
     "./effects": "./src/effects/index.ts",
     "./env": "./src/env/index.ts",
+    "./routing": "./src/routing/index.ts",
     "./i18n": "./src/i18n/index.ts",
     "./react": "./src/react/index.ts"
   },

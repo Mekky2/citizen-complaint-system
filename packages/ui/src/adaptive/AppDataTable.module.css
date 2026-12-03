@@ -5,11 +5,27 @@
   overflow: hidden;
 }
 
+.scrollContainer {
+  overflow-x: auto;
+}
+
+.maxBlockSize {
+  max-block-size: var(--ccs-table-max-h);
+  overflow-y: auto;
+}
+
+.stickyHead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+}
+
 .headerRow {
   background-color: var(--ccs-surface-muted);
 }
 
 .headCell {
+  background-color: var(--ccs-surface-muted);
   color: var(--ccs-text-muted);
   font-size: var(--ccs-fs-sm);
   font-weight: 600;
@@ -19,6 +35,12 @@
   padding-block: var(--ccs-space-sm);
   padding-inline: var(--ccs-space-md);
   border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  white-space: nowrap;
+}
+
+.stickyHead .headCell {
+  background-color: var(--ccs-surface-muted);
+  box-shadow: inset 0 calc(var(--ccs-border-width-thin) * -1) 0 var(--ccs-border-subtle);
 }
 
 .bodyRow {

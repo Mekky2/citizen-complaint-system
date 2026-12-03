@@ -3,3 +3,5 @@
 @import "@mantine/dropzone/styles.css";
 @import "./values.css";
 @import "./tokens.css";
+@import "./base.css";
+@import "./utilities.css";

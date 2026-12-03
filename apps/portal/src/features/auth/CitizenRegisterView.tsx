@@ -3,6 +3,7 @@
 import type { AppError } from '@ccs/core/errors';
 import { parseNationalId } from '@ccs/core/i18n';
 import { useDirectionCondition, useMutationState, useNetworkCondition } from '@ccs/core/react';
+import { portalPaths } from '@ccs/core/routing';
 import {
   type CitizenRegisterInput,
   EgyptianPhoneSchema,
@@ -85,7 +86,7 @@ export function CitizenRegisterView() {
 
   useEffect(() => {
     if (sessionCondition.status === 'authenticated') {
-      router.replace('/home');
+      router.replace(portalPaths.home());
     }
   }, [sessionCondition.status, router]);
 
@@ -151,7 +152,7 @@ export function CitizenRegisterView() {
 
     if (exit && Exit.isSuccess(exit)) {
       saveCitizenSession(exit.value);
-      router.replace('/home');
+      router.replace(portalPaths.home());
     }
   };
 

@@ -18,7 +18,7 @@
 }
 
 .heroInner {
-  max-inline-size: 44rem;
+  max-inline-size: calc(var(--ccs-container-max) / 2);
   display: flex;
   flex-direction: column;
   gap: var(--ccs-space-md);
@@ -103,13 +103,16 @@
 
 .cardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--ccs-sidebar-width), 1fr));
   gap: var(--ccs-space-md);
 }
 
 .stepsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(calc(var(--ccs-sidebar-width) - var(--ccs-space-lg)), 1fr)
+    );
   gap: var(--ccs-space-md);
   margin: 0;
   padding: 0;
@@ -130,8 +133,8 @@
 .stepBadge {
   display: inline-grid;
   place-items: center;
-  inline-size: 2rem;
-  block-size: 2rem;
+  inline-size: var(--ccs-avatar-size);
+  block-size: var(--ccs-avatar-size);
   border-radius: var(--ccs-radius-pill);
   background-color: var(--ccs-brand-primary);
   color: var(--ccs-text-on-brand);

@@ -53,6 +53,11 @@
   color: var(--ccs-status-success-fg);
 }
 
+.toneBrand {
+  background-color: var(--ccs-status-brand-bg);
+  color: var(--ccs-status-brand-fg);
+}
+
 .value {
   color: var(--ccs-text-primary);
   font-size: var(--ccs-fs-h2);

@@ -16,19 +16,22 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "check": "biome check .",
+    "check": "biome check . && bun run scripts/check.ts",
     "check:fix": "biome check --write .",
     "format": "biome format --write .",
+    "env:run": "bun run scripts/with-env.ts",
+    "seed": "bun run scripts/seed.ts",
+    "user:create": "bun run scripts/create-user.ts",
+    "user:delete": "bun run scripts/delete-user.ts",
     "sb:start": "bunx supabase start --agent no",
     "sb:status": "bunx supabase status --agent no -o env",
     "sb:stop": "bunx supabase stop --agent no",
     "sb:reset": "bunx supabase db reset --local --agent no"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/node": "^24.19.2",
+    "@biomejs/biome": "2.6.10",
+    "@types/node": "^26.6.11",
     "turbo": "^2.11.13",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.2"
   }
 }
-

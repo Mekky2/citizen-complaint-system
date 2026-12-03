@@ -1,6 +1,7 @@
 'use client';
 
 import { formatAttachmentCount } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { DepartmentOption } from '@ccs/core/schemas';
 import type { Locale, TicketId } from '@ccs/core/types';
 import {
@@ -136,10 +137,7 @@ export function ComplaintSubmitRendition({
             </div>
 
             <div className={classes['receiptActions']}>
-              <Link
-                href={`/track?id=${encodeURIComponent(submittedTicketId)}`}
-                className={classes['linkButton']}
-              >
+              <Link href={portalPaths.track(submittedTicketId)} className={classes['linkButton']}>
                 <AppButton variant="primary" leftSection={<AppIcon name="search" size={16} />}>
                   {copy.trackThisTicket}
                 </AppButton>

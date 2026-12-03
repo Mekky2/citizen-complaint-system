@@ -1,7 +1,20 @@
 'use client';
 
-import { formatStaffRole, getDepartmentLabel, type UserProfile } from '@ccs/core';
-import { AppButton, AppErrorBanner, AppIcon, AppStatusPill } from '@ccs/ui/adaptive';
+import {
+  adminPaths,
+  formatStaffRole,
+  getDepartmentLabel,
+  isAllowedAdminPath,
+  type UserProfile,
+} from '@ccs/core';
+import {
+  AppButton,
+  AppErrorBanner,
+  AppIcon,
+  type AppSidebarNavItem,
+  type AppSidebarNavLinkComponentProps,
+  AppSidebarShell,
+} from '@ccs/ui/adaptive';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -12,11 +25,21 @@ export interface AdminShellProps {
   readonly isOnline: boolean;
   readonly onSignOut: () => void;
   readonly signingOut?: boolean | undefined;
+  readonly openQueueCount?: number | undefined;
+  readonly maintenanceCount?: number | undefined;
   readonly children: ReactNode;
 }
 
-function joinClassNames(...parts: ReadonlyArray<string | undefined>): string {
-  return parts.filter((part): part is string => Boolean(part)).join(' ');
+function AdminNavLink({ href, className, onClick, children }: AppSidebarNavLinkComponentProps) {
+  return (
+    <Link
+      href={href}
+      {...(className !== undefined ? { className } : {})}
+      {...(onClick !== undefined ? { onClick } : {})}
+    >
+      {children}
+    </Link>
+  );
 }
 
 export function AdminShell({
@@ -24,87 +47,100 @@ export function AdminShell({
   isOnline,
   onSignOut,
   signingOut = false,
+  openQueueCount,
+  maintenanceCount,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
-  const isQueueActive = pathname === '/' || pathname.startsWith('/tickets');
-  const isMaintenanceActive = pathname.startsWith('/maintenance');
+  const queuePath = adminPaths.queue();
+  const maintenancePath = adminPaths.maintenance();
+  const loginPath = adminPaths.login();
+
+  const isMaintenanceActive =
+    pathname === maintenancePath || pathname.startsWith(`${maintenancePath}/`);
+  const isQueueActive =
+    pathname === queuePath ||
+    (isAllowedAdminPath(pathname) && !isMaintenanceActive && pathname !== loginPath);
 
   const departmentLabel = profile.department_key
     ? getDepartmentLabel(profile.department_key, 'en')
     : profile.department_id;
   const displayName = profile.full_name ?? profile.email ?? 'Staff Operator';
 
-  return (
-    <div className={classes['shell']}>
-      <header className={classes['topbar']}>
-        <div className={classes['topbarInner']}>
-          <div className={classes['brandGroup']}>
-            <span className={classes['brandIcon']} aria-hidden="true">
-              <AppIcon name="building" size={20} />
-            </span>
-            <div className={classes['brandText']}>
-              <h1 className={classes['brandTitle']}>EG Civic Operations</h1>
-              <span className={classes['brandSubtitle']}>{departmentLabel} — Staff Operations</span>
-            </div>
-          </div>
+  const maintenanceItem: AppSidebarNavItem = {
+    key: 'maintenance',
+    label: 'Maintenance Tasks',
+    href: maintenancePath,
+    icon: 'wrench',
+    active: isMaintenanceActive,
+    ...(maintenanceCount !== undefined ? { badgeCount: maintenanceCount } : {}),
+  };
 
-          <nav className={classes['nav']} aria-label="Staff navigation">
-            {profile.role === 'reviewer' ? (
-              <Link
-                href="/"
-                className={joinClassNames(
-                  classes['navLink'],
-                  isQueueActive ? classes['navLinkActive'] : undefined,
-                )}
-              >
-                <AppIcon name="clipboardList" size={16} />
-                <span>Department Queue</span>
-              </Link>
-            ) : null}
-            <Link
-              href="/maintenance"
-              className={joinClassNames(
-                classes['navLink'],
-                isMaintenanceActive ? classes['navLinkActive'] : undefined,
-              )}
-            >
-              <AppIcon name="wrench" size={16} />
-              <span>Maintenance Tasks</span>
-            </Link>
-          </nav>
+  const navItems: ReadonlyArray<AppSidebarNavItem> =
+    profile.role === 'reviewer'
+      ? [
+          {
+            key: 'queue',
+            label: 'Department Queue',
+            href: queuePath,
+            icon: 'clipboardList',
+            active: isQueueActive,
+            ...(openQueueCount !== undefined ? { badgeCount: openQueueCount } : {}),
+          },
+          maintenanceItem,
+        ]
+      : [maintenanceItem];
 
-          <div className={classes['accountArea']}>
-            {!isOnline ? <AppStatusPill tone="danger">Offline</AppStatusPill> : null}
-            <div className={classes['profileMeta']}>
-              <span className={classes['profileName']}>{displayName}</span>
-              <span className={classes['profileRole']}>{formatStaffRole(profile.role, 'en')}</span>
-            </div>
-            <AppButton
-              variant="ghost"
-              size="sm"
-              loading={signingOut}
-              onClick={onSignOut}
-              leftSection={<AppIcon name="logOut" size={15} />}
-            >
-              Sign Out
-            </AppButton>
-          </div>
-        </div>
-      </header>
-
-      <main className={classes['main']}>
-        {!isOnline ? (
-          <div className={classes['offlineNotice']}>
-            <AppErrorBanner
-              tone="warning"
-              title="Browser Offline"
-              message="Network connection appears offline. Queue refreshes and state mutations require connectivity."
-            />
-          </div>
-        ) : null}
-        {children}
-      </main>
+  const provenanceSlot = (
+    <div className={classes['provenanceCard']}>
+      <span className={classes['provenanceIcon']} aria-hidden="true">
+        <AppIcon name="shieldCheck" size={20} />
+      </span>
+      <div className={classes['provenanceText']}>
+        <span className={classes['provenanceTitle']}>Human-in-the-Loop</span>
+        <span className={classes['provenanceSubtitle']}>AI suggests, the officer decides</span>
+      </div>
     </div>
+  );
+
+  const headerActions = (
+    <AppButton
+      variant="ghost"
+      size="sm"
+      loading={signingOut}
+      onClick={onSignOut}
+      leftSection={<AppIcon name="logOut" size={15} />}
+    >
+      Sign Out
+    </AppButton>
+  );
+
+  const banner = !isOnline ? (
+    <AppErrorBanner
+      tone="warning"
+      title="Browser Offline"
+      message="Network connection appears offline. Queue refreshes and state mutations require connectivity."
+    />
+  ) : undefined;
+
+  return (
+    <AppSidebarShell
+      brandTitle="EG Civic Operations"
+      brandSubtitle="SMART CIVIC OPS • MVP"
+      brandIcon="building"
+      navItems={navItems}
+      linkComponent={AdminNavLink}
+      provenanceSlot={provenanceSlot}
+      departmentTitle={departmentLabel}
+      scopeLabel="Isolated department scope"
+      operatorName={displayName}
+      operatorRole={formatStaffRole(profile.role, 'en')}
+      isOnline={isOnline}
+      offlineLabel="Offline"
+      headerActions={headerActions}
+      banner={banner}
+    >
+      {children}
+    </AppSidebarShell>
   );
 }

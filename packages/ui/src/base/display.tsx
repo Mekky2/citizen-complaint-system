@@ -3,6 +3,8 @@
 import {
   Alert,
   type AlertProps,
+  Avatar,
+  type AvatarProps,
   Badge,
   type BadgeProps,
   EmptyState,
@@ -36,6 +38,9 @@ import {
 
 export const BaseBadge = Badge;
 export type BaseBadgeProps = BadgeProps;
+
+export const BaseAvatar = Avatar;
+export type BaseAvatarProps = AvatarProps;
 
 export const BaseAlert = Alert;
 export type BaseAlertProps = AlertProps;

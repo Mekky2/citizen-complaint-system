@@ -10,6 +10,11 @@
   --ccs-raw-primary-tint: rgba(23, 74, 74, 0.08);
   --ccs-raw-primary-soft: #e6efef;
   --ccs-raw-primary-muted: #88b8b8;
+  --ccs-raw-brand-bg: rgba(23, 74, 74, 0.1);
+  --ccs-raw-brand-border: rgba(23, 74, 74, 0.25);
+  --ccs-raw-on-brand-pill: rgba(255, 255, 255, 0.2);
+  --ccs-raw-header-backdrop: rgba(255, 255, 255, 0.95);
+  --ccs-raw-timeline-pulse: rgba(23, 74, 74, 0.18);
 
   /* Civic Teal 10-step scale for Mantine primaryColor */
   --ccs-raw-teal-0: #eef5f5;
@@ -71,9 +76,11 @@
 
   --ccs-raw-fs-xs: 0.6875rem; /* 11px */
   --ccs-raw-fs-sm: 0.75rem; /* 12px */
+  --ccs-raw-fs-body-sm: 0.8125rem; /* 13px */
   --ccs-raw-fs-md: 0.875rem; /* 14px */
   --ccs-raw-fs-lg: 1rem; /* 16px */
   --ccs-raw-fs-xl: 1.125rem; /* 18px */
+  --ccs-raw-fs-headline-lg-mobile: 1.25rem; /* 20px */
   --ccs-raw-fs-h3: 1.375rem; /* 22px */
   --ccs-raw-fs-h2: 1.75rem; /* 28px */
   --ccs-raw-fs-h1: 2.25rem; /* 36px */
@@ -105,10 +112,18 @@
   --ccs-raw-control-height: 2.5rem; /* 40px */
   --ccs-raw-table-row-height: 3rem; /* 48px */
   --ccs-raw-dot-size: 0.375rem; /* 6px */
+  --ccs-raw-avatar-size: 2.25rem; /* 36px */
   --ccs-raw-border-thin: 1px;
   --ccs-raw-border-medium: 1.5px;
   --ccs-raw-border-focus: 2px;
   --ccs-raw-dropzone-min-height: 9rem;
+  --ccs-raw-sidebar-w: 16rem; /* 256px */
+  --ccs-raw-header-h: 4rem; /* 64px */
+  --ccs-raw-container-max: 90rem; /* 1440px */
+  --ccs-raw-table-max-h: 33.75rem; /* 540px */
+  --ccs-raw-timeline-node: 1.5rem; /* 24px */
+  --ccs-raw-timeline-track: 2px;
+  --ccs-raw-sticky-rail-offset: 5rem; /* 80px */
 
   /* Elevation */
   --ccs-raw-shadow-none: none;

@@ -1,8 +1,14 @@
 'use client';
 
-import { formatNumber, formatTicketStatus } from '@ccs/core/i18n';
+import { formatTicketStatus } from '@ccs/core/i18n';
 import type { Locale, TicketStatus } from '@ccs/core/types';
-import { AppIcon, AppText } from '@ccs/ui/adaptive';
+import {
+  AppIcon,
+  AppText,
+  AppTimeline,
+  type AppTimelineStep,
+  type AppTimelineStepStatus,
+} from '@ccs/ui/adaptive';
 import classes from './StatusTimelineComponent.module.css';
 
 const HAPPY_PATH_STEPS: readonly TicketStatus[] = [
@@ -19,10 +25,7 @@ export interface StatusTimelineComponentProps {
   readonly locale: Locale;
 }
 
-function getStepState(
-  step: TicketStatus,
-  currentStatus: TicketStatus,
-): 'completed' | 'current' | 'upcoming' {
+function getStepStatus(step: TicketStatus, currentStatus: TicketStatus): AppTimelineStepStatus {
   const currentIndex = HAPPY_PATH_STEPS.indexOf(currentStatus);
   const stepIndex = HAPPY_PATH_STEPS.indexOf(step);
 
@@ -33,18 +36,10 @@ function getStepState(
     return 'completed';
   }
   if (stepIndex === currentIndex) {
-    return 'current';
+    return 'active';
   }
-  return 'upcoming';
+  return 'pending';
 }
-
-const STEP_STATE_CLASS_MAP: Readonly<
-  Record<'completed' | 'current' | 'upcoming', string | undefined>
-> = {
-  completed: classes['stepCompleted'],
-  current: classes['stepCurrent'],
-  upcoming: classes['stepUpcoming'],
-};
 
 export function StatusTimelineComponent({ status, locale }: StatusTimelineComponentProps) {
   if (status === 'Declined' || status === 'Dismissed') {
@@ -58,28 +53,11 @@ export function StatusTimelineComponent({ status, locale }: StatusTimelineCompon
     );
   }
 
-  return (
-    <ol className={classes['timeline']}>
-      {HAPPY_PATH_STEPS.map((step, index) => {
-        const state = getStepState(step, status);
-        const stateClass = STEP_STATE_CLASS_MAP[state] ?? '';
-        return (
-          <li key={step} className={`${classes['step'] ?? ''} ${stateClass}`.trim()}>
-            <div className={classes['stepRow']}>
-              <span className={classes['stepIndex']}>
-                {state === 'completed' ? (
-                  <AppIcon name="check" size={12} />
-                ) : (
-                  formatNumber(index + 1, locale)
-                )}
-              </span>
-              <AppText size="xs" fw={state === 'current' ? 700 : 600}>
-                {formatTicketStatus(step, locale)}
-              </AppText>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  const steps: readonly AppTimelineStep[] = HAPPY_PATH_STEPS.map((step) => ({
+    key: step,
+    title: formatTicketStatus(step, locale),
+    status: getStepStatus(step, status),
+  }));
+
+  return <AppTimeline steps={steps} />;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { formatNumber } from '@ccs/core/i18n';
+import { portalPaths } from '@ccs/core/routing';
 import type { TicketSummary } from '@ccs/core/schemas';
 import type { Locale } from '@ccs/core/types';
 import {
@@ -66,7 +67,7 @@ export function CitizenHomeRendition({
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
-            <Link href="/login" className={classes['linkButton']}>
+            <Link href={portalPaths.login()} className={classes['linkButton']}>
               <AppButton variant="primary" size="sm">
                 {copy.navLogin}
               </AppButton>
@@ -90,7 +91,7 @@ export function CitizenHomeRendition({
         subtitle={copy.citizenHomeSubtitle}
         icon="clipboardList"
         actions={
-          <Link href="/submit" className={classes['linkButton']}>
+          <Link href={portalPaths.submit()} className={classes['linkButton']}>
             <AppButton variant="primary" leftSection={<AppIcon name="plus" size={16} />}>
               {copy.navSubmit}
             </AppButton>
@@ -126,7 +127,7 @@ export function CitizenHomeRendition({
         title={copy.recentTicketsTitle}
         icon="fileText"
         actions={
-          <Link href="/tickets" className={classes['backLink']}>
+          <Link href={portalPaths.tickets()} className={classes['backLink']}>
             {copy.viewAllTickets}
           </Link>
         }
@@ -153,7 +154,7 @@ export function CitizenHomeRendition({
             title={copy.emptyTicketsTitle}
             description={copy.emptyTicketsBody}
             action={
-              <Link href="/submit" className={classes['linkButton']}>
+              <Link href={portalPaths.submit()} className={classes['linkButton']}>
                 <AppButton
                   variant="primary"
                   size="sm"

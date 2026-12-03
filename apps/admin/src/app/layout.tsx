@@ -1,4 +1,5 @@
 import '@ccs/ui/styles.css';
+import './admin.css';
 import { AppColorSchemeScript, AppUiProvider } from '@ccs/ui/providers';
 import type { Metadata } from 'next';
 import { Noto_Sans } from 'next/font/google';

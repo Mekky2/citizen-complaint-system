@@ -2,6 +2,7 @@
 
 import type { AppError } from '@ccs/core/errors';
 import { useDirectionCondition, useMutationState, useNetworkCondition } from '@ccs/core/react';
+import { portalPaths } from '@ccs/core/routing';
 import type { CitizenLoginInput } from '@ccs/core/schemas';
 import type { Locale } from '@ccs/core/types';
 import { Effect, Exit } from 'effect';
@@ -50,7 +51,7 @@ export function CitizenLoginView() {
 
   useEffect(() => {
     if (sessionCondition.status === 'authenticated') {
-      router.replace('/home');
+      router.replace(portalPaths.home());
     }
   }, [sessionCondition.status, router]);
 
@@ -72,7 +73,7 @@ export function CitizenLoginView() {
 
     if (exit && Exit.isSuccess(exit)) {
       saveCitizenSession(exit.value);
-      router.replace('/home');
+      router.replace(portalPaths.home());
     }
   };
 

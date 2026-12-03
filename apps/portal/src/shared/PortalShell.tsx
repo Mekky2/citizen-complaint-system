@@ -1,6 +1,7 @@
 'use client';
 
 import { useDirectionCondition, useNetworkCondition } from '@ccs/core/react';
+import { portalPaths } from '@ccs/core/routing';
 import type { Locale } from '@ccs/core/types';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
@@ -19,7 +20,7 @@ export function PortalShell({ children }: PortalShellProps) {
   const { direction } = useDirectionCondition('rtl');
   const { isOnline } = useNetworkCondition();
   const sessionCondition = useCitizenSessionCondition();
-  const pathname = usePathname() ?? '/';
+  const pathname = usePathname() ?? portalPaths.landing();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -36,7 +37,7 @@ export function PortalShell({ children }: PortalShellProps) {
 
   const handleLogout = (): void => {
     clearCitizenSession();
-    router.push('/');
+    router.push(portalPaths.landing());
   };
 
   return (

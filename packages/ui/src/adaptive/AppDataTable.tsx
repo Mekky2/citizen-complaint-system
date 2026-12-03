@@ -32,6 +32,8 @@ export interface AppDataTableProps<Row> {
   skeletonRows?: number | undefined;
   emptyState?: ReactNode | undefined;
   minWidth?: number | undefined;
+  stickyHeader?: boolean | undefined;
+  maxBlockSize?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -44,6 +46,8 @@ export function AppDataTable<Row>({
   skeletonRows = 5,
   emptyState,
   minWidth = 640,
+  stickyHeader = false,
+  maxBlockSize = false,
   className,
 }: AppDataTableProps<Row>) {
   if (!loading && rows.length === 0 && emptyState !== undefined) {
@@ -52,9 +56,16 @@ export function AppDataTable<Row>({
 
   return (
     <div className={joinClasses(classes['wrapper'], className)}>
-      <BaseTableScrollContainer minWidth={minWidth}>
-        <BaseTable highlightOnHover={false} withRowBorders={false}>
-          <BaseTableThead>
+      <BaseTableScrollContainer
+        type="native"
+        minWidth={minWidth}
+        className={joinClasses(
+          classes['scrollContainer'],
+          maxBlockSize ? classes['maxBlockSize'] : undefined,
+        )}
+      >
+        <BaseTable highlightOnHover={false} withRowBorders={false} stickyHeader={stickyHeader}>
+          <BaseTableThead className={stickyHeader ? classes['stickyHead'] : undefined}>
             <BaseTableTr className={classes['headerRow']}>
               {columns.map((column) => (
                 <BaseTableTh

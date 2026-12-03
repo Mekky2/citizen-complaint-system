@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  adminPaths,
   formatDateTime,
   formatSeverity,
   formatTicketStatus,
@@ -55,7 +56,7 @@ const QUEUE_COLUMNS: ReadonlyArray<AppDataTableColumn<TicketSummary>> = [
     tabularNums: true,
     render: (ticket) => (
       <div className={classes['ticketIdCell']}>
-        <Link href={`/tickets/${ticket.ticket_id}`} className={classes['inspectLink']}>
+        <Link href={adminPaths.ticketDetail(ticket.ticket_id)} className={classes['inspectLink']}>
           {ticket.ticket_id}
         </Link>
         <AppCopyButton value={ticket.ticket_id} copyLabel="Copy Ticket ID" copiedLabel="Copied" />
@@ -114,7 +115,7 @@ const QUEUE_COLUMNS: ReadonlyArray<AppDataTableColumn<TicketSummary>> = [
     header: 'Details',
     align: 'end',
     render: (ticket) => (
-      <Link href={`/tickets/${ticket.ticket_id}`} className={classes['inspectLink']}>
+      <Link href={adminPaths.ticketDetail(ticket.ticket_id)} className={classes['inspectLink']}>
         <span>Open</span>
         <AppIcon name="chevronRight" size={14} />
       </Link>
@@ -144,9 +145,21 @@ export function DepartmentQueueRendition({
     : profile.department_id;
   const fallbackManualReviewCount = tickets.filter((ticket) => ticket.needs_manual_review).length;
   const combinedError = ticketsError ?? statsError;
+  const openQueueCount =
+    statusFilter === 'ALL' && severityFilter === 'ALL' && !ticketsLoading
+      ? tickets.filter((ticket) => ticket.status !== 'Done' && ticket.status !== 'Dismissed').length
+      : stats !== undefined
+        ? stats.pending + stats.in_progress + stats.verifying
+        : undefined;
 
   return (
-    <AdminShell profile={profile} isOnline={isOnline} onSignOut={onSignOut} signingOut={signingOut}>
+    <AdminShell
+      profile={profile}
+      isOnline={isOnline}
+      onSignOut={onSignOut}
+      signingOut={signingOut}
+      openQueueCount={openQueueCount}
+    >
       <div className={classes['stack']}>
         <AppPageHeader
           title="Department Queue"
@@ -185,6 +198,8 @@ export function DepartmentQueueRendition({
           rows={tickets}
           getRowKey={(ticket) => ticket.ticket_id}
           loading={ticketsLoading}
+          stickyHeader
+          maxBlockSize
           emptyState={
             <AppEmptyState
               icon="inbox"

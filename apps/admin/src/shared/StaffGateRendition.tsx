@@ -1,5 +1,6 @@
 'use client';
 
+import { adminPaths } from '@ccs/core';
 import { AppButton, AppCard, AppErrorBanner, AppIcon, AppText } from '@ccs/ui/adaptive';
 import Link from 'next/link';
 import classes from './StaffGate.module.css';
@@ -16,7 +17,7 @@ export function StaffGateRendition({
   mode,
   message,
   onRetry,
-  fallbackHref = '/login',
+  fallbackHref = adminPaths.login(),
   fallbackLabel = 'Go to Staff Sign In',
 }: StaffGateRenditionProps) {
   return (
@@ -37,7 +38,7 @@ export function StaffGateRendition({
               crew credentials.
             </AppText>
             <div className={classes['actions']}>
-              <Link href="/login">
+              <Link href={adminPaths.login()}>
                 <AppButton variant="primary" leftSection={<AppIcon name="user" size={16} />}>
                   Sign In
                 </AppButton>
@@ -67,7 +68,7 @@ export function StaffGateRendition({
               onRetry={onRetry}
             />
             <div className={classes['actions']}>
-              <Link href="/login">
+              <Link href={adminPaths.login()}>
                 <AppButton variant="ghost">Return to Sign In</AppButton>
               </Link>
             </div>

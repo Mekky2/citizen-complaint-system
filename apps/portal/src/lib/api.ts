@@ -5,6 +5,7 @@ import {
   FetchApiClientLive,
 } from '@ccs/core/effects';
 import { type AppError, NetworkError, ValidationError } from '@ccs/core/errors';
+import { API_ENDPOINTS, buildApiUrl, STORAGE_BUCKETS } from '@ccs/core/routing';
 import {
   type AttachmentInput,
   AttachmentInputSchema,
@@ -34,7 +35,6 @@ import {
   DepartmentListSchema,
 } from './schemas';
 
-const COMPLAINTS_BUCKET = 'complaints';
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 5;
 
@@ -54,7 +54,7 @@ function generateObjectKey(mimeType: AttachmentMimeType): string {
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   const ext = mimeType === 'image/png' ? 'png' : 'jpg';
-  return `${COMPLAINTS_BUCKET}/${id}.${ext}`;
+  return `${STORAGE_BUCKETS.complaints}/${id}.${ext}`;
 }
 
 /**
@@ -108,11 +108,14 @@ export function uploadComplaintAttachmentsEffect(
       }
 
       const objectKey = generateObjectKey(mimeType);
-      const storageObjectName = objectKey.replace(/^complaints\//, '');
+      const bucketPrefix = `${STORAGE_BUCKETS.complaints}/`;
+      const storageObjectName = objectKey.startsWith(bucketPrefix)
+        ? objectKey.slice(bucketPrefix.length)
+        : objectKey;
 
       const uploadResult = yield* Effect.tryPromise({
         try: () =>
-          supabase.storage.from(COMPLAINTS_BUCKET).upload(storageObjectName, file, {
+          supabase.storage.from(STORAGE_BUCKETS.complaints).upload(storageObjectName, file, {
             contentType: mimeType,
             upsert: false,
           }),
@@ -154,7 +157,7 @@ export function fetchDepartmentsEffect(
   return Effect.gen(function* () {
     const api = yield* ApiClient;
     return yield* api.request({
-      path: '/departments',
+      path: API_ENDPOINTS.departments,
       method: 'GET',
       schema: DepartmentListSchema,
       signal,
@@ -170,7 +173,7 @@ export function submitComplaintEffect(
     const validated = yield* decodeWithZod(CreateComplaintSchema, input, 'CreateComplaintInput');
     const api = yield* ApiClient;
     return yield* api.request({
-      path: '/complaints',
+      path: API_ENDPOINTS.complaints,
       method: 'POST',
       body: validated,
       schema: ComplaintResponseSchema,
@@ -186,7 +189,7 @@ export function trackTicketEffect(
   return Effect.gen(function* () {
     const api = yield* ApiClient;
     return yield* api.request({
-      path: `/tracking/${encodeURIComponent(ticketId)}`,
+      path: API_ENDPOINTS.tracking(ticketId),
       method: 'GET',
       schema: TrackingResponseSchema,
       signal,
@@ -202,7 +205,7 @@ export function loginCitizenEffect(
     const validated = yield* decodeWithZod(CitizenLoginSchema, input, 'CitizenLoginInput');
     const api = yield* ApiClient;
     return yield* api.request({
-      path: '/auth/login',
+      path: API_ENDPOINTS.authLogin,
       method: 'POST',
       body: validated,
       schema: CitizenAuthTokenSchema,
@@ -219,7 +222,7 @@ export function registerCitizenEffect(
     const validated = yield* decodeWithZod(CitizenRegisterSchema, input, 'CitizenRegisterInput');
     const api = yield* ApiClient;
     return yield* api.request({
-      path: '/auth/register',
+      path: API_ENDPOINTS.authRegister,
       method: 'POST',
       body: validated,
       schema: CitizenAuthTokenSchema,
@@ -235,7 +238,7 @@ export function fetchCitizenProfileEffect(
   return Effect.gen(function* () {
     const api = yield* ApiClient;
     return yield* api.request({
-      path: '/users/me',
+      path: API_ENDPOINTS.usersMe,
       method: 'GET',
       accessToken,
       schema: CitizenProfileSchema,
@@ -249,11 +252,10 @@ export function listCitizenTicketsEffect(
   statusFilter?: TicketStatus,
   signal?: AbortSignal,
 ): Effect.Effect<readonly TicketSummary[], AppError> {
-  const query = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : '';
   return Effect.gen(function* () {
     const api = yield* ApiClient;
     return yield* api.request({
-      path: `/tickets${query}`,
+      path: buildApiUrl(API_ENDPOINTS.tickets, { status: statusFilter }),
       method: 'GET',
       accessToken,
       schema: CitizenTicketListSchema,
@@ -270,7 +272,7 @@ export function getCitizenTicketEffect(
   return Effect.gen(function* () {
     const api = yield* ApiClient;
     return yield* api.request({
-      path: `/tickets/${encodeURIComponent(ticketId)}`,
+      path: API_ENDPOINTS.ticketById(ticketId),
       method: 'GET',
       accessToken,
       schema: TicketDetailSchema,

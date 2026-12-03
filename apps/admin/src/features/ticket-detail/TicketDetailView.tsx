@@ -2,6 +2,7 @@
 
 import {
   AssignTeamSchema,
+  adminPaths,
   type CategoryKey,
   OverrideTriageSchema,
   RejectProofSchema,
@@ -161,7 +162,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
 
   const handleSignOut = useCallback(() => {
     void signOutMutation.execute(undefined).then(() => {
-      router.replace('/login');
+      router.replace(adminPaths.login());
     });
   }, [signOutMutation, router]);
 
@@ -261,7 +262,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       <StaffGateRendition
         mode="forbidden"
         message="Ticket detail review and verification are restricted to Department Reviewers."
-        fallbackHref="/maintenance"
+        fallbackHref={adminPaths.maintenance()}
         fallbackLabel="Open Maintenance Tasks"
       />
     );

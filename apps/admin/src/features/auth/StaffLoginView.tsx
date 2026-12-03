@@ -1,6 +1,6 @@
 'use client';
 
-import { StaffLoginSchema } from '@ccs/core';
+import { adminPaths, StaffLoginSchema } from '@ccs/core';
 import { useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -27,7 +27,9 @@ export function StaffLoginView() {
 
   useEffect(() => {
     if (session.status === 'authenticated') {
-      router.replace(session.profile.role === 'maintenance' ? '/maintenance' : '/');
+      router.replace(
+        session.profile.role === 'maintenance' ? adminPaths.maintenance() : adminPaths.queue(),
+      );
     }
   }, [session, router]);
 

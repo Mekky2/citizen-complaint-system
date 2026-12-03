@@ -1,11 +1,13 @@
 import {
   type AccessToken,
+  API_ENDPOINTS,
   ApiClient,
   type AppError,
   type AssignTeamPayload,
   type AttachmentInput,
   AttachmentInputSchema,
   type AttachmentRecord,
+  buildApiUrl,
   type CompleteTaskPayload,
   createBrowserSupabaseClient,
   decodeWithZod,
@@ -20,6 +22,7 @@ import {
   QueueStatsSchema,
   type RejectProofPayload,
   type SeverityLevel,
+  STORAGE_BUCKETS,
   StoragePathSchema,
   type TicketDetail,
   TicketDetailSchema,
@@ -103,7 +106,7 @@ export function fetchStaffProfileEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: '/staff/me',
+        path: API_ENDPOINTS.staffMe,
         method: 'GET',
         accessToken,
         schema: UserProfileSchema,
@@ -117,18 +120,6 @@ export interface QueueFilterParams {
   readonly severity?: SeverityLevel | 'ALL' | undefined;
 }
 
-function buildQueueQueryString(filters: QueueFilterParams): string {
-  const params = new URLSearchParams();
-  if (filters.status !== undefined && filters.status !== 'ALL') {
-    params.set('status', filters.status);
-  }
-  if (filters.severity !== undefined && filters.severity !== 'ALL') {
-    params.set('severity', filters.severity);
-  }
-  const encoded = params.toString();
-  return encoded.length > 0 ? `?${encoded}` : '';
-}
-
 const TicketSummaryListSchema = z.array(TicketSummarySchema);
 const MaintenanceTeamListSchema = z.array(MaintenanceTeamSchema);
 const MaintenanceTaskListSchema = z.array(MaintenanceTaskSchema);
@@ -140,7 +131,7 @@ export function fetchQueueStatsEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: '/staff/tickets/stats',
+        path: API_ENDPOINTS.staffTicketStats,
         method: 'GET',
         accessToken,
         schema: QueueStatsSchema,
@@ -157,9 +148,12 @@ export function fetchQueueTicketsEffect(
   return runStaffApi(
     Effect.gen(function* () {
       const client = yield* ApiClient;
-      const query = buildQueueQueryString(filters);
+      const path = buildApiUrl(API_ENDPOINTS.staffTickets, {
+        status: filters.status !== 'ALL' ? filters.status : undefined,
+        severity: filters.severity !== 'ALL' ? filters.severity : undefined,
+      });
       return yield* client.request({
-        path: `/staff/tickets${query}`,
+        path,
         method: 'GET',
         accessToken,
         signal,
@@ -177,7 +171,7 @@ export function fetchTicketDetailEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}`,
+        path: API_ENDPOINTS.staffTicketById(ticketId),
         method: 'GET',
         accessToken,
         schema: TicketDetailSchema,
@@ -193,7 +187,7 @@ export function fetchDepartmentTeamsEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: '/staff/teams',
+        path: API_ENDPOINTS.staffTeams,
         method: 'GET',
         accessToken,
         schema: MaintenanceTeamListSchema,
@@ -212,7 +206,7 @@ export function overrideTriageEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/triage`,
+        path: API_ENDPOINTS.staffTicketTriage(ticketId),
         method: 'PATCH',
         accessToken,
         body: payload,
@@ -232,7 +226,7 @@ export function approveTicketEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/approve`,
+        path: API_ENDPOINTS.staffTicketApprove(ticketId),
         method: 'POST',
         accessToken,
         signal,
@@ -251,7 +245,7 @@ export function dismissTicketEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/dismiss`,
+        path: API_ENDPOINTS.staffTicketDismiss(ticketId),
         method: 'POST',
         accessToken,
         signal,
@@ -271,7 +265,7 @@ export function assignTeamEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/assign`,
+        path: API_ENDPOINTS.staffTicketAssign(ticketId),
         method: 'POST',
         accessToken,
         body: payload,
@@ -291,7 +285,7 @@ export function confirmProofEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/verify/confirm`,
+        path: API_ENDPOINTS.staffTicketVerifyConfirm(ticketId),
         method: 'POST',
         accessToken,
         signal,
@@ -311,7 +305,7 @@ export function rejectProofEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/tickets/${ticketId}/verify/reject`,
+        path: API_ENDPOINTS.staffTicketVerifyReject(ticketId),
         method: 'POST',
         accessToken,
         body: payload,
@@ -329,7 +323,7 @@ export function fetchMaintenanceTasksEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: '/staff/maintenance/tasks',
+        path: API_ENDPOINTS.staffMaintenanceTasks,
         method: 'GET',
         accessToken,
         schema: MaintenanceTaskListSchema,
@@ -348,7 +342,7 @@ export function completeMaintenanceTaskEffect(
     Effect.gen(function* () {
       const client = yield* ApiClient;
       return yield* client.request({
-        path: `/staff/maintenance/tasks/${ticketId}/complete`,
+        path: API_ENDPOINTS.staffMaintenanceComplete(ticketId),
         method: 'POST',
         accessToken,
         body: payload,
@@ -386,17 +380,19 @@ export function uploadProofPhotoEffect(
     const objectName = `${crypto.randomUUID()}.${extension}`;
     const fullObjectKey = yield* decodeWithZod(
       StoragePathSchema,
-      `proofs/${objectName}`,
+      `${STORAGE_BUCKETS.proofs}/${objectName}`,
       'proofs object key',
     );
 
     yield* Effect.tryPromise({
       try: async () => {
         const supabase = getStaffSupabaseClient();
-        const { error } = await supabase.storage.from('proofs').upload(objectName, file, {
-          contentType: file.type,
-          upsert: false,
-        });
+        const { error } = await supabase.storage
+          .from(STORAGE_BUCKETS.proofs)
+          .upload(objectName, file, {
+            contentType: file.type,
+            upsert: false,
+          });
         if (error) {
           throw error;
         }
