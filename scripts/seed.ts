@@ -879,7 +879,7 @@ async function main(): Promise<void> {
             ${ticket.ticketId},
             ${ticket.needsManualReview},
             ${ticket.declineReason},
-            ${JSON.stringify(ticket.recommendations)}::jsonb,
+            ${ticket.recommendations}::jsonb,
             ${ticket.completionReport},
             ${ticket.rejectionNote},
             ${ticket.description},
@@ -905,7 +905,7 @@ async function main(): Promise<void> {
             'seed_demo_ticket',
             'ticket',
             ${ticket.id}::uuid,
-            ${JSON.stringify({ ticket_id: ticket.ticketId, status: dbStatus })}::jsonb
+            ${{ ticket_id: ticket.ticketId, status: dbStatus }}::jsonb
           )
           ON CONFLICT (id) DO NOTHING
         `;
