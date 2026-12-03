@@ -14,6 +14,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
+from app.domain.types import AnswerCacheSnapshotDict
 from app.utils.arabic_normalizer import normalize_arabic
 
 
@@ -76,7 +77,7 @@ class AnswerCache:
         with self._lock:
             self._entries.clear()
 
-    def snapshot(self) -> dict[str, int]:
+    def snapshot(self) -> AnswerCacheSnapshotDict:
         with self._lock:
             return {
                 "entries": len(self._entries),

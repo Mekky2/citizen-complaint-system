@@ -48,7 +48,7 @@ def test_complaint_creates_pending_ticket_only_after_confirmation(client):
     assert first["requires_confirmation"] is True
     assert first["stage"] == "awaiting_confirmation"
     assert first["ticket"] is None
-    assert client.get("/api/v1/tickets").json() == []
+    assert client.get("/api/v1/chat/tickets").json() == []
 
     confirmed = _chat(client, "نعم أكد الإرسال", session_id="e2e-complaint")
     ticket = confirmed["ticket"]
@@ -56,10 +56,10 @@ def test_complaint_creates_pending_ticket_only_after_confirmation(client):
     assert ticket["status"] == "Pending"
     assert ticket["ticket_id"].startswith("TKT-")
 
-    listed = client.get("/api/v1/tickets").json()
+    listed = client.get("/api/v1/chat/tickets").json()
     assert [item["ticket_id"] for item in listed] == [ticket["ticket_id"]]
 
-    fetched = client.get(f"/api/v1/tickets/{ticket['ticket_id']}").json()
+    fetched = client.get(f"/api/v1/chat/tickets/{ticket['ticket_id']}").json()
     assert fetched["ticket_id"] == ticket["ticket_id"]
 
 
@@ -79,7 +79,7 @@ def test_review_endpoint_updates_status_and_adds_note(client):
     ticket_id = confirmed["ticket"]["ticket_id"]
 
     response = client.post(
-        f"/api/v1/tickets/{ticket_id}/review",
+        f"/api/v1/chat/tickets/{ticket_id}/review",
         json={"status": "Approved", "reviewer_note": "تم التحقق من الموقع"},
     )
     assert response.status_code == 200
@@ -99,28 +99,28 @@ def test_ticket_lifecycle_follows_documented_transitions(client):
     ticket_id = _new_ticket(client, "e2e-lifecycle", "ماسورة مياه مكسورة في شارع الجمهورية")
 
     for status in ["Approved", "In Progress", "Verifying", "Done"]:
-        response = client.post(f"/api/v1/tickets/{ticket_id}/review", json={"status": status})
+        response = client.post(f"/api/v1/chat/tickets/{ticket_id}/review", json={"status": status})
         assert response.status_code == 200, response.text
         assert response.json()["status"] == status
 
-    final = client.get(f"/api/v1/tickets/{ticket_id}").json()
+    final = client.get(f"/api/v1/chat/tickets/{ticket_id}").json()
     assert final["status"] == "Done"
 
 
 def test_invalid_transition_is_rejected_without_changing_status(client):
     ticket_id = _new_ticket(client, "e2e-transition", "إنارة الشارع مقطوعة في شارع النيل")
 
-    response = client.post(f"/api/v1/tickets/{ticket_id}/review", json={"status": "Done"})
+    response = client.post(f"/api/v1/chat/tickets/{ticket_id}/review", json={"status": "Done"})
 
     assert response.status_code == 409
     assert "انتقال حالة غير مسموح" in response.json()["detail"]
-    assert client.get(f"/api/v1/tickets/{ticket_id}").json()["status"] == "Pending"
+    assert client.get(f"/api/v1/chat/tickets/{ticket_id}").json()["status"] == "Pending"
 
 
 def test_dismissed_and_declined_statuses_are_supported(client):
     dismissed = _new_ticket(client, "e2e-dismiss", "شكوى مكررة عن القمامة في شارع النيل")
     assert (
-        client.post(f"/api/v1/tickets/{dismissed}/review", json={"status": "Dismissed"}).json()[
+        client.post(f"/api/v1/chat/tickets/{dismissed}/review", json={"status": "Dismissed"}).json()[
             "status"
         ]
         == "Dismissed"
@@ -128,7 +128,7 @@ def test_dismissed_and_declined_statuses_are_supported(client):
 
     declined = _new_ticket(client, "e2e-decline", "حفرة في شارع النيل")
     assert (
-        client.post(f"/api/v1/tickets/{declined}/review", json={"status": "Declined"}).json()[
+        client.post(f"/api/v1/chat/tickets/{declined}/review", json={"status": "Declined"}).json()[
             "status"
         ]
         == "Declined"
@@ -136,9 +136,9 @@ def test_dismissed_and_declined_statuses_are_supported(client):
 
 
 def test_review_unknown_ticket_returns_404(client):
-    assert client.get("/api/v1/tickets/TKT-0000-0000").status_code == 404
+    assert client.get("/api/v1/chat/tickets/TKT-0000-0000").status_code == 404
     assert (
-        client.post("/api/v1/tickets/TKT-0000-0000/review", json={"status": "Approved"}).status_code
+        client.post("/api/v1/chat/tickets/TKT-0000-0000/review", json={"status": "Approved"}).status_code
         == 404
     )
 
@@ -147,11 +147,13 @@ def test_validation_errors_do_not_echo_the_message(client):
     response = client.post("/api/v1/chat", json={"message": "x" * 5000, "session_id": "too-long"})
     assert response.status_code == 422
     assert "x" * 100 not in response.text
-    assert response.json()["detail"][0]["type"] == "string_too_long"
+    err_body = response.json()["error"]
+    assert err_body["code"] == "VAL-422"
+    assert err_body["details"]["violations"][0]["violation"] == "string_too_long"
 
     missing = client.post("/api/v1/chat", json={})
     assert missing.status_code == 422
-    assert missing.json()["detail"][0]["type"] == "missing"
+    assert missing.json()["error"]["details"]["violations"][0]["violation"] == "missing"
 
 
 def test_unanswerable_question_does_not_invent_information(client):
@@ -168,4 +170,4 @@ def test_emergency_message_uses_official_numbers_and_creates_no_ticket(client):
 
     assert result["type"] in {"complaint", "rag"}
     assert "180" in result["reply_ar"]
-    assert client.get("/api/v1/tickets").json() == []
+    assert client.get("/api/v1/chat/tickets").json() == []

@@ -1,11 +1,25 @@
 import { type PublicEnv, PublicEnvSchema } from '../schemas';
+import type { SeedMode } from '../types';
+import {
+  type AppIdentity,
+  normalizeSeedMode,
+  type RawAppIdentity,
+  resolveAppIdentity,
+} from './business';
 import {
   type CcsEnvMode,
   type EnvCapabilities,
   normalizeCcsEnvMode,
   resolveEnvCapabilities,
 } from './modes';
-import { readNextPublicEnv, readRawCcsEnvMode } from './nextPublicSeam';
+import {
+  readNextPublicEnv,
+  readRawAppName,
+  readRawCcsEnvMode,
+  readRawOrgName,
+  readRawSeedMode,
+  readRawSupportEmail,
+} from './nextPublicSeam';
 
 export type PublicEnvOverrides = Partial<Record<keyof PublicEnv, string | undefined>>;
 
@@ -65,4 +79,28 @@ export function supabaseUrl(overrides?: PublicEnvOverrides): string {
 
 export function supabasePublishableKey(overrides?: PublicEnvOverrides): string {
   return getPublicEnv(overrides).NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+}
+
+export function appIdentity(overrides?: RawAppIdentity): AppIdentity {
+  return resolveAppIdentity({
+    appName: overrides?.appName ?? readRawAppName(),
+    orgName: overrides?.orgName ?? readRawOrgName(),
+    supportEmail: overrides?.supportEmail ?? readRawSupportEmail(),
+  });
+}
+
+export function appName(overrideRaw?: string): string {
+  return appIdentity({ appName: overrideRaw }).appName;
+}
+
+export function orgName(overrideRaw?: string): string {
+  return appIdentity({ orgName: overrideRaw }).orgName;
+}
+
+export function supportEmail(overrideRaw?: string): string {
+  return appIdentity({ supportEmail: overrideRaw }).supportEmail;
+}
+
+export function seedMode(overrideRaw?: string, mode?: CcsEnvMode): SeedMode {
+  return normalizeSeedMode(overrideRaw ?? readRawSeedMode(), mode ?? envMode());
 }

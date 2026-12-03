@@ -325,3 +325,20 @@ export const CompleteTaskSchema = z
   );
 export type CompleteTaskInput = z.input<typeof CompleteTaskSchema>;
 export type CompleteTaskPayload = z.infer<typeof CompleteTaskSchema>;
+
+export const ErrorBodySchema = z.object({
+  code: z.string().min(1),
+  field: z.string().nullable().optional(),
+  violation: z.string().min(1),
+  message: z.string().min(1),
+  fix: z.string().nullable().optional(),
+  retryable: z.boolean(),
+  details: z.record(z.string(), z.unknown()).optional(),
+  debug_traceback: z.string().nullable().optional(),
+});
+export type ErrorBodyContract = z.infer<typeof ErrorBodySchema>;
+
+export const ErrorEnvelopeSchema = z.object({
+  error: ErrorBodySchema,
+});
+export type ErrorEnvelopeContract = z.infer<typeof ErrorEnvelopeSchema>;

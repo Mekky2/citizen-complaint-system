@@ -2,8 +2,8 @@
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, Text, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Text, text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -40,6 +40,16 @@ class Ticket(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     address: Mapped[str | None] = mapped_column(Text)
     governorate: Mapped[str | None] = mapped_column(Text)
     city: Mapped[str | None] = mapped_column(Text)
+    ticket_code: Mapped[str | None] = mapped_column(Text, unique=True)
+    needs_manual_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    decline_reason: Mapped[str | None] = mapped_column(Text)
+    recommendations: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    completion_report: Mapped[str | None] = mapped_column(Text)
+    rejection_note: Mapped[str | None] = mapped_column(Text)
 
     media: Mapped[list["TicketMedia"]] = relationship(back_populates="ticket")
     status_history: Mapped[list["TicketStatusHistory"]] = relationship(back_populates="ticket")

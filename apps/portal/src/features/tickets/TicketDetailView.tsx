@@ -6,7 +6,7 @@ import { type TicketDetail, TicketIdSchema } from '@ccs/core/schemas';
 import type { Locale } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { getCitizenTicketEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
 import { type TicketDetailOutcome, TicketDetailRendition } from './TicketDetailRendition';
 
@@ -39,20 +39,33 @@ export function TicketDetailView({ ticketId }: TicketDetailViewProps) {
     if (!parsedId.success) {
       return { kind: 'not-found' };
     }
-    if (detailQuery.isLoading) {
-      return { kind: 'loading' };
+    if (detailQuery.data !== undefined) {
+      return {
+        kind: 'ready',
+        ticket: detailQuery.data,
+        operationalState: detailQuery.operationalState,
+        isRefreshing: detailQuery.isRefreshing,
+        ...(detailQuery.isError
+          ? {
+              refreshError: formatAppErrorMessage(detailQuery.error, locale),
+              devError: toDevErrorDetails(detailQuery.error),
+            }
+          : {}),
+      };
     }
     if (detailQuery.isError && detailQuery.error) {
       const err = detailQuery.error;
       if ('_tag' in err && err._tag === 'NotFoundError') {
         return { kind: 'not-found' };
       }
-      return { kind: 'error', message: formatAppErrorMessage(err, locale) };
+      return {
+        kind: 'error',
+        operationalState: detailQuery.operationalState,
+        message: formatAppErrorMessage(err, locale),
+        devError: toDevErrorDetails(err),
+      };
     }
-    if (detailQuery.isSuccess && detailQuery.data) {
-      return { kind: 'ready', ticket: detailQuery.data };
-    }
-    return { kind: 'loading' };
+    return { kind: 'loading', operationalState: detailQuery.operationalState };
   })();
 
   return <TicketDetailRendition locale={locale} outcome={outcome} onRetry={detailQuery.refresh} />;

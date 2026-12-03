@@ -1,6 +1,6 @@
 """Public API routes for the agents.
 
-``POST /api/v1/chat`` is the single entry point used by the frontend:
+``POST /api/v1/chat`` is the single entry point used by the conversational portal client:
 
 * complaint intent (or an active complaint session) -> conversational Complaint Agent;
 * question / greeting / emergency intent           -> RAG Agent (Arabic answer + sources).
@@ -16,11 +16,22 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Any, Literal
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, HTTPException, Path, Request, Response
 
+from app.schemas.chat import ChatRequest, ChatResponse, ChatTicketOut, ReviewRequest
+from app.schemas.system import (
+    AdminStatusOut,
+    AnswerCacheSnapshotOut,
+    ConcurrencyGateSnapshotOut,
+    IngestStatsOut,
+    KnowledgeStatusOut,
+    KnowledgeSummaryOut,
+    LlmGatewaySnapshotOut,
+    RateLimiterSnapshotOut,
+    SessionStoreSnapshotOut,
+)
 from app.services.observability import log_request, reset_trace, start_trace
 from app.services.runtime import get_runtime
 from app.services.ticket_store import InvalidStatusTransition, to_public_dict
@@ -29,54 +40,11 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1", tags=["agents"])
 
-TicketStatus = Literal[
-    "Declined",
-    "Pending",
-    "Approved",
-    "Dismissed",
-    "In Progress",
-    "Verifying",
-    "Done",
-]
+TicketIdPath = Annotated[str, Path(min_length=1, max_length=64)]
 
 BUSY_RATE_LIMIT = "عدد الطلبات كبير حاليًا. يُرجى المحاولة بعد قليل."
 BUSY_OVERLOAD = "الخدمة مشغولة حاليًا. يُرجى المحاولة بعد لحظات."
 INTERNAL_FALLBACK = "تعذّر إكمال الطلب الآن. يُرجى المحاولة مرة أخرى بعد قليل."
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
-    session_id: str = Field(default="demo-session", min_length=1, max_length=100)
-    user_id: str | None = Field(default=None, max_length=100)
-
-
-class SourceOut(BaseModel):
-    title: str
-    excerpt: str
-    page: int | None = None
-
-
-class ChatResponse(BaseModel):
-    type: Literal["complaint", "rag"]
-    session_id: str
-    reply_ar: str
-    stage: str | None = None
-    ticket: dict[str, Any] | None = None
-    missing_fields: list[str] = Field(default_factory=list)
-    requires_confirmation: bool = False
-    handoff_to: str | None = None
-    sources: list[SourceOut] = Field(default_factory=list)
-    confidence: str | None = None
-    found_in_kb: bool | None = None
-    review_notes: list[str] = Field(default_factory=list)
-    # True when the answer came from the offline fallback (all providers down/busy/over budget).
-    degraded: bool = False
-    request_id: str | None = None
-
-
-class ReviewRequest(BaseModel):
-    status: TicketStatus
-    reviewer_note: str | None = Field(default=None, max_length=500)
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -121,7 +89,7 @@ async def chat(request: ChatRequest, http_request: Request, response: Response) 
     )
     response.headers["X-Request-ID"] = trace.request_id
     reset_trace()
-    return ChatResponse(**result)
+    return ChatResponse.model_validate(result)
 
 
 def _client_id(request: Request) -> str:
@@ -130,21 +98,24 @@ def _client_id(request: Request) -> str:
     return "unknown"
 
 
-@router.get("/tickets")
-async def list_tickets() -> list[dict[str, Any]]:
-    return [to_public_dict(ticket) for ticket in get_runtime().ticket_store.list()]
+@router.get("/chat/tickets", response_model=list[ChatTicketOut])
+async def list_tickets() -> list[ChatTicketOut]:
+    return [
+        ChatTicketOut.model_validate(to_public_dict(ticket))
+        for ticket in get_runtime().ticket_store.list()
+    ]
 
 
-@router.get("/tickets/{ticket_id}")
-async def get_ticket(ticket_id: str) -> dict[str, Any]:
+@router.get("/chat/tickets/{ticket_id}", response_model=ChatTicketOut)
+async def get_ticket(ticket_id: TicketIdPath) -> ChatTicketOut:
     ticket = get_runtime().ticket_store.get(ticket_id)
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
-    return to_public_dict(ticket)
+    return ChatTicketOut.model_validate(to_public_dict(ticket))
 
 
-@router.post("/tickets/{ticket_id}/review")
-async def review_ticket(ticket_id: str, request: ReviewRequest) -> dict[str, Any]:
+@router.post("/chat/tickets/{ticket_id}/review", response_model=ChatTicketOut)
+async def review_ticket(ticket_id: TicketIdPath, request: ReviewRequest) -> ChatTicketOut:
     store = get_runtime().ticket_store
     ticket = store.get(ticket_id)
     if not ticket:
@@ -158,23 +129,35 @@ async def review_ticket(ticket_id: str, request: ReviewRequest) -> dict[str, Any
         ) from exc
     if request.reviewer_note and updated:
         updated = store.add_note(ticket_id, f"REVIEWER:{request.reviewer_note}")
-    return to_public_dict(updated)
+    assert updated is not None
+    return ChatTicketOut.model_validate(to_public_dict(updated))
 
 
-@router.get("/knowledge/status")
-async def knowledge_status() -> dict[str, Any]:
+@router.get("/knowledge/status", response_model=KnowledgeStatusOut)
+async def knowledge_status() -> KnowledgeStatusOut:
     runtime = get_runtime()
-    return {
-        "documents": len(runtime.knowledge_base.documents),
-        "chunks": runtime.knowledge_base.chunk_count,
-        "embedding_provider": runtime.settings.embedding_provider,
-        "embedding_dimension": runtime.settings.embedding_dimension,
-        "version": runtime.knowledge_base.version,
-        "ingest": runtime.knowledge_stats,
-    }
+    return KnowledgeStatusOut(
+        documents=len(runtime.knowledge_base.documents),
+        chunks=runtime.knowledge_base.chunk_count,
+        embedding_provider=runtime.settings.embedding_provider,  # type: ignore[arg-type]
+        embedding_dimension=runtime.settings.embedding_dimension,
+        version=runtime.knowledge_base.version,
+        ingest=IngestStatsOut.model_validate(runtime.knowledge_stats),
+    )
 
 
-@router.get("/admin/status")
-async def admin_status() -> dict[str, Any]:
+@router.get("/admin/status", response_model=AdminStatusOut)
+async def admin_status() -> AdminStatusOut:
     """Provider/key counts and load counters. Never contains keys or complaint text."""
-    return get_runtime().admin_status()
+    snap = get_runtime().admin_status()
+    return AdminStatusOut(
+        env=snap["env"],
+        degraded=snap["degraded"],
+        llm=LlmGatewaySnapshotOut.model_validate(snap["llm"]),
+        sessions=SessionStoreSnapshotOut.model_validate(snap["sessions"]),
+        cache=AnswerCacheSnapshotOut.model_validate(snap["cache"]),
+        rate_limit=RateLimiterSnapshotOut.model_validate(snap["rate_limit"]),
+        request_gate=ConcurrencyGateSnapshotOut.model_validate(snap["request_gate"]),
+        tickets=snap["tickets"],
+        knowledge=KnowledgeSummaryOut.model_validate(snap["knowledge"]),
+    )

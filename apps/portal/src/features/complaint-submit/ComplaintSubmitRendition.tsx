@@ -3,11 +3,13 @@
 import { formatAttachmentCount } from '@ccs/core/i18n';
 import { portalPaths } from '@ccs/core/routing';
 import type { DepartmentOption } from '@ccs/core/schemas';
-import type { Locale, TicketId } from '@ccs/core/types';
+import type { InteractiveStatus, Locale, TicketId } from '@ccs/core/types';
 import {
   AppButton,
   AppCard,
   AppCopyButton,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppFileDropzone,
   type AppFileRejection,
@@ -65,11 +67,12 @@ export interface ComplaintSubmitRenditionProps {
         readonly tone: 'danger' | 'warning';
         readonly title?: string | undefined;
         readonly message: string;
+        readonly devError?: AppDevErrorDetails | undefined;
       }
     | undefined;
   readonly submittedTicketId?: TicketId | undefined;
-  readonly submitting: boolean;
-  readonly disabled: boolean;
+  readonly submitStatus: InteractiveStatus;
+  readonly dropzoneStatus: InteractiveStatus;
   readonly onFieldChange: (field: keyof ComplaintFormFields, value: string) => void;
   readonly onFieldBlur: (field: keyof ComplaintFormFields) => void;
   readonly onCoordinatesChange: (coords: MapCoordinates) => void;
@@ -93,8 +96,8 @@ export function ComplaintSubmitRendition({
   nationalIdVerifiedText,
   submissionError,
   submittedTicketId,
-  submitting,
-  disabled,
+  submitStatus,
+  dropzoneStatus,
   onFieldChange,
   onFieldBlur,
   onCoordinatesChange,
@@ -138,7 +141,7 @@ export function ComplaintSubmitRendition({
 
             <div className={classes['receiptActions']}>
               <Link href={portalPaths.track(submittedTicketId)} className={classes['linkButton']}>
-                <AppButton variant="primary" leftSection={<AppIcon name="search" size={16} />}>
+                <AppButton variant="primary" leftSection={<AppIcon name="history" size={16} />}>
                   {copy.trackThisTicket}
                 </AppButton>
               </Link>
@@ -261,7 +264,7 @@ export function ComplaintSubmitRendition({
                 maxSize={MAX_FILE_SIZE_BYTES}
                 maxFiles={MAX_FILES - attachments.length}
                 multiple
-                disabled={attachments.length >= MAX_FILES || submitting}
+                status={dropzoneStatus}
                 {...(errors.attachments !== undefined ? { error: errors.attachments } : {})}
               />
 
@@ -331,11 +334,14 @@ export function ComplaintSubmitRendition({
           </AppCard>
 
           {submissionError ? (
-            <AppErrorBanner
-              tone={submissionError.tone}
-              {...(submissionError.title !== undefined ? { title: submissionError.title } : {})}
-              message={submissionError.message}
-            />
+            <>
+              <AppErrorBanner
+                tone={submissionError.tone}
+                {...(submissionError.title !== undefined ? { title: submissionError.title } : {})}
+                message={submissionError.message}
+              />
+              <AppDevErrorDebugger error={submissionError.devError} />
+            </>
           ) : null}
 
           <AppButton
@@ -343,11 +349,11 @@ export function ComplaintSubmitRendition({
             variant="primary"
             size="lg"
             fullWidth
-            loading={submitting}
-            disabled={disabled}
+            status={submitStatus}
+            workingLabel={copy.submittingButton}
             leftSection={<AppIcon name="send" size={18} />}
           >
-            {submitting ? copy.submittingButton : copy.submitButton}
+            {copy.submitButton}
           </AppButton>
         </div>
       </form>

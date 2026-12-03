@@ -1,10 +1,10 @@
-import type { core } from 'zod';
+import { z } from 'zod';
 
 /**
  * Nominal brand helper aligned with Zod v4 `$brand` so schema-parsed outputs
  * and statically typed domain primitives share the exact same TypeScript type.
  */
-export type Branded<Base, Tag extends string> = Base & core.$brand<Tag>;
+export type Branded<Base, Tag extends string> = Base & z.core.$brand<Tag>;
 
 /**
  * Closed set of seeded municipal department keys (`docs/tech/taxonomy.md`).
@@ -97,9 +97,42 @@ export const FAILURE_REASONS = [
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
 /**
- * Active v1 MVP staff roles (`docs/tech/access-control.md`).
+ * Closed set of operational lifecycle states for async views and resource workflows (`/states`).
  */
-export const STAFF_ROLES = ['reviewer', 'maintenance'] as const;
+export const OPERATIONAL_STATES = [
+  'idle',
+  'bootstrapping',
+  'pending',
+  'working',
+  'disabled',
+  'success',
+  'failure',
+] as const;
+export type OperationalState = (typeof OPERATIONAL_STATES)[number];
+
+/**
+ * Closed set of interactive control / action states.
+ */
+export const INTERACTIVE_STATUSES = [
+  'idle',
+  'pending',
+  'working',
+  'disabled',
+  'success',
+  'failure',
+] as const;
+export type InteractiveStatus = (typeof INTERACTIVE_STATUSES)[number];
+
+/**
+ * Closed set of database / Auth seed modes (`CCS_SEED_MODE`).
+ */
+export const SEED_MODES = ['fresh', 'minimal', 'demo'] as const;
+export type SeedMode = (typeof SEED_MODES)[number];
+
+/**
+ * Active staff roles (`docs/tech/access-control.md` + admin/super_admin policy tiers).
+ */
+export const STAFF_ROLES = ['reviewer', 'maintenance', 'super_admin', 'admin'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /**
@@ -194,6 +227,24 @@ export type EgyptianPhone = Branded<string, 'EgyptianPhone'>;
 export type NonEmptyString = Branded<string, 'NonEmptyString'>;
 
 /**
+ * Machine-readable error code identifier (e.g. `'RATE_LIMIT_EXCEEDED'`).
+ */
+export type ErrorCode = Branded<string, 'ErrorCode'>;
+
+const ErrorCodeBrandSchema = z
+  .string()
+  .trim()
+  .min(1, 'ErrorCode must be a non-empty string')
+  .brand<'ErrorCode'>();
+
+/**
+ * Creation point for branded `ErrorCode` values.
+ */
+export function toErrorCode(raw: string): ErrorCode {
+  return ErrorCodeBrandSchema.parse(raw);
+}
+
+/**
  * Exhaustiveness guard for closed discriminated unions and literal sets.
  */
 export function assertNever(value: never, message?: string): never {
@@ -222,4 +273,16 @@ export function isStaffRole(value: string): value is StaffRole {
 
 export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);
+}
+
+export function isOperationalState(value: string): value is OperationalState {
+  return (OPERATIONAL_STATES as readonly string[]).includes(value);
+}
+
+export function isInteractiveStatus(value: string): value is InteractiveStatus {
+  return (INTERACTIVE_STATUSES as readonly string[]).includes(value);
+}
+
+export function isSeedMode(value: string): value is SeedMode {
+  return (SEED_MODES as readonly string[]).includes(value);
 }

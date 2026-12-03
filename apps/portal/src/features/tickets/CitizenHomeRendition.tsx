@@ -3,15 +3,17 @@
 import { formatNumber } from '@ccs/core/i18n';
 import { portalPaths } from '@ccs/core/routing';
 import type { TicketSummary } from '@ccs/core/schemas';
-import type { Locale } from '@ccs/core/types';
+import type { Locale, OperationalState } from '@ccs/core/types';
 import {
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppEmptyState,
-  AppErrorBanner,
   AppIcon,
   AppPageHeader,
   AppStatCard,
+  AppSystemStateBanner,
   AppText,
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
@@ -21,9 +23,21 @@ import { TicketRowComponent } from './TicketRowComponent';
 
 export type CitizenHomeOutcome =
   | { readonly kind: 'unauthenticated' }
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'error'; readonly message: string }
-  | { readonly kind: 'ready'; readonly tickets: readonly TicketSummary[] };
+  | { readonly kind: 'loading'; readonly operationalState: OperationalState }
+  | {
+      readonly kind: 'error';
+      readonly operationalState: OperationalState;
+      readonly message: string;
+      readonly devError?: AppDevErrorDetails | undefined;
+    }
+  | {
+      readonly kind: 'ready';
+      readonly tickets: readonly TicketSummary[];
+      readonly operationalState: OperationalState;
+      readonly isRefreshing: boolean;
+      readonly refreshError?: string | undefined;
+      readonly devError?: AppDevErrorDetails | undefined;
+    };
 
 export interface CitizenHomeRenditionProps {
   readonly locale: Locale;
@@ -63,7 +77,7 @@ export function CitizenHomeRendition({
           icon="clipboardList"
         />
         <AppEmptyState
-          icon="user"
+          icon="lock"
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
@@ -132,50 +146,78 @@ export function CitizenHomeRendition({
           </Link>
         }
       >
-        {outcome.kind === 'error' ? (
-          <AppErrorBanner
-            tone="danger"
-            message={outcome.message}
-            retryLabel={copy.retryLabel}
-            onRetry={onRetry}
-          />
-        ) : null}
+        <div className={classes['detailStack']}>
+          {outcome.kind === 'error' ? (
+            <>
+              <AppSystemStateBanner
+                state={outcome.operationalState}
+                message={outcome.message}
+                retryLabel={copy.retryLabel}
+                onRetry={onRetry}
+              />
+              <AppDevErrorDebugger error={outcome.devError} />
+            </>
+          ) : null}
 
-        {outcome.kind === 'loading' ? (
-          <div className={classes['skeletonStack']}>
-            <AppText loading skeletonHeight={84} skeletonWidth="100%" />
-            <AppText loading skeletonHeight={84} skeletonWidth="100%" />
-          </div>
-        ) : null}
+          {outcome.kind === 'loading' ? (
+            <>
+              <AppSystemStateBanner state={outcome.operationalState} message={copy.loadingData} />
+              <div className={classes['skeletonStack']}>
+                <AppText loading skeletonHeight={84} skeletonWidth="100%" />
+                <AppText loading skeletonHeight={84} skeletonWidth="100%" />
+              </div>
+            </>
+          ) : null}
 
-        {outcome.kind === 'ready' && tickets.length === 0 ? (
-          <AppEmptyState
-            icon="inbox"
-            title={copy.emptyTicketsTitle}
-            description={copy.emptyTicketsBody}
-            action={
-              <Link href={portalPaths.submit()} className={classes['linkButton']}>
-                <AppButton
-                  variant="primary"
-                  size="sm"
-                  leftSection={<AppIcon name="plus" size={14} />}
-                >
-                  {copy.navSubmit}
-                </AppButton>
-              </Link>
-            }
-          />
-        ) : null}
+          {outcome.kind === 'ready' ? (
+            <>
+              {outcome.isRefreshing ? (
+                <AppSystemStateBanner
+                  state={outcome.operationalState}
+                  message={copy.refreshingData}
+                />
+              ) : outcome.refreshError ? (
+                <>
+                  <AppSystemStateBanner
+                    state={outcome.operationalState}
+                    message={outcome.refreshError}
+                    retryLabel={copy.retryLabel}
+                    onRetry={onRetry}
+                    retrying={outcome.isRefreshing}
+                  />
+                  <AppDevErrorDebugger error={outcome.devError} />
+                </>
+              ) : null}
 
-        {outcome.kind === 'ready' && tickets.length > 0 ? (
-          <ul className={classes['ticketList']}>
-            {tickets.slice(0, 5).map((ticket) => (
-              <li key={ticket.ticket_id}>
-                <TicketRowComponent ticket={ticket} locale={locale} />
-              </li>
-            ))}
-          </ul>
-        ) : null}
+              {tickets.length === 0 ? (
+                <AppEmptyState
+                  icon="inbox"
+                  title={copy.emptyTicketsTitle}
+                  description={copy.emptyTicketsBody}
+                  action={
+                    <Link href={portalPaths.submit()} className={classes['linkButton']}>
+                      <AppButton
+                        variant="primary"
+                        size="sm"
+                        leftSection={<AppIcon name="plus" size={14} />}
+                      >
+                        {copy.navSubmit}
+                      </AppButton>
+                    </Link>
+                  }
+                />
+              ) : (
+                <ul className={classes['ticketList']}>
+                  {tickets.slice(0, 5).map((ticket) => (
+                    <li key={ticket.ticket_id}>
+                      <TicketRowComponent ticket={ticket} locale={locale} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : null}
+        </div>
       </AppCard>
     </div>
   );

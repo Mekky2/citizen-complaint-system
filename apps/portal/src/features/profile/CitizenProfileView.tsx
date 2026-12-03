@@ -5,7 +5,7 @@ import { useAsyncState, useDirectionCondition } from '@ccs/core/react';
 import type { Locale } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { fetchCitizenProfileEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import type { CitizenProfile } from '../../lib/schemas';
 import { updateCitizenSessionProfile, useCitizenSessionCondition } from '../../lib/session';
 import { CitizenProfileRendition, type ProfileOutcome } from './CitizenProfileRendition';
@@ -29,26 +29,37 @@ export function CitizenProfileView() {
     { enabled: accessToken !== undefined },
   );
 
+  const cachedProfile =
+    sessionCondition.status === 'authenticated' ? sessionCondition.session.profile : undefined;
+  const resolvedProfile = profileQuery.data ?? cachedProfile;
+
   const outcome: ProfileOutcome = (() => {
     if (sessionCondition.status !== 'authenticated') {
       return { kind: 'unauthenticated' };
     }
-    if (profileQuery.isLoading) {
-      return { kind: 'loading' };
-    }
-    if (profileQuery.isSuccess && profileQuery.data) {
-      return { kind: 'ready', profile: profileQuery.data };
-    }
-    if (sessionCondition.session.profile) {
-      return { kind: 'ready', profile: sessionCondition.session.profile };
+    if (resolvedProfile !== undefined) {
+      return {
+        kind: 'ready',
+        profile: resolvedProfile,
+        operationalState: profileQuery.operationalState,
+        isRefreshing: profileQuery.isRefreshing,
+        ...(profileQuery.isError
+          ? {
+              refreshError: formatAppErrorMessage(profileQuery.error, locale),
+              devError: toDevErrorDetails(profileQuery.error),
+            }
+          : {}),
+      };
     }
     if (profileQuery.isError) {
       return {
         kind: 'error',
+        operationalState: profileQuery.operationalState,
         message: formatAppErrorMessage(profileQuery.error, locale),
+        devError: toDevErrorDetails(profileQuery.error),
       };
     }
-    return { kind: 'loading' };
+    return { kind: 'loading', operationalState: profileQuery.operationalState };
   })();
 
   return (

@@ -18,6 +18,7 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domain.types import ChatTicketDict
 from app.knowledge_base.keywords import tokenize_for_search
 
 # Ticket lifecycle statuses (docs/system_architecture.md).
@@ -342,8 +343,8 @@ def ticket_store_singleton() -> InMemoryTicketStore:
 _STORE = InMemoryTicketStore()
 
 
-def to_public_dict(ticket: Ticket) -> dict[str, Any]:
+def to_public_dict(ticket: Ticket) -> ChatTicketDict:
     """Serialize a ticket for the API (no internal review notes)."""
     data = ticket.model_dump(mode="json")
     data.pop("review_notes", None)
-    return data
+    return data  # type: ignore[return-value]

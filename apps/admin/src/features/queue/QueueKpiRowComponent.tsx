@@ -23,7 +23,7 @@ export function QueueKpiRowComponent({
         label="Total"
         value={stats ? formatNumber(stats.total, 'en') : '—'}
         hint="Department tickets in queue"
-        icon="clipboardList"
+        icon="layoutDashboard"
         tone="info"
         loading={loading}
       />
@@ -47,7 +47,7 @@ export function QueueKpiRowComponent({
         label="Verifying"
         value={stats ? formatNumber(stats.verifying, 'en') : '—'}
         hint="Awaiting reviewer proof check"
-        icon="checkCircle"
+        icon="clipboardCheck"
         tone="success"
         loading={loading}
       />

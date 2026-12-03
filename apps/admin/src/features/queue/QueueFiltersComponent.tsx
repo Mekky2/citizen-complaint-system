@@ -3,6 +3,7 @@
 import {
   formatSeverity,
   formatTicketStatus,
+  type InteractiveStatus,
   isSeverityLevel,
   isTicketStatus,
   SEVERITY_LEVELS,
@@ -16,7 +17,7 @@ import classes from './DepartmentQueue.module.css';
 export interface QueueFiltersComponentProps {
   readonly statusFilter: VisibleQueueStatus | 'ALL';
   readonly severityFilter: SeverityLevel | 'ALL';
-  readonly loading: boolean;
+  readonly refreshStatus: InteractiveStatus;
   readonly onStatusChange: (status: VisibleQueueStatus | 'ALL') => void;
   readonly onSeverityChange: (severity: SeverityLevel | 'ALL') => void;
   readonly onRefresh: () => void;
@@ -45,7 +46,7 @@ function isVisibleQueueStatus(value: string): value is VisibleQueueStatus {
 export function QueueFiltersComponent({
   statusFilter,
   severityFilter,
-  loading,
+  refreshStatus,
   onStatusChange,
   onSeverityChange,
   onRefresh,
@@ -85,7 +86,8 @@ export function QueueFiltersComponent({
 
       <AppButton
         variant="secondary"
-        loading={loading}
+        status={refreshStatus}
+        workingLabel="Refreshing..."
         onClick={onRefresh}
         leftSection={<AppIcon name="refresh" size={16} />}
       >

@@ -6,7 +6,7 @@ import type { TicketSummary } from '@ccs/core/schemas';
 import type { Locale } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { listCitizenTicketsEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
 import { type CitizenHomeOutcome, CitizenHomeRendition } from './CitizenHomeRendition';
 
@@ -31,19 +31,29 @@ export function CitizenHomeView() {
     if (sessionCondition.status !== 'authenticated') {
       return { kind: 'unauthenticated' };
     }
-    if (ticketsQuery.isLoading) {
-      return { kind: 'loading' };
+    if (ticketsQuery.data !== undefined) {
+      return {
+        kind: 'ready',
+        tickets: ticketsQuery.data,
+        operationalState: ticketsQuery.operationalState,
+        isRefreshing: ticketsQuery.isRefreshing,
+        ...(ticketsQuery.isError
+          ? {
+              refreshError: formatAppErrorMessage(ticketsQuery.error, locale),
+              devError: toDevErrorDetails(ticketsQuery.error),
+            }
+          : {}),
+      };
     }
     if (ticketsQuery.isError) {
       return {
         kind: 'error',
+        operationalState: ticketsQuery.operationalState,
         message: formatAppErrorMessage(ticketsQuery.error, locale),
+        devError: toDevErrorDetails(ticketsQuery.error),
       };
     }
-    if (ticketsQuery.isSuccess && ticketsQuery.data) {
-      return { kind: 'ready', tickets: ticketsQuery.data };
-    }
-    return { kind: 'loading' };
+    return { kind: 'loading', operationalState: ticketsQuery.operationalState };
   })();
 
   const citizenName =

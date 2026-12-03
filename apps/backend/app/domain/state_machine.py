@@ -198,7 +198,11 @@ class DbTicketStatus(str, enum.Enum):
 ALLOWED_DB_TRANSITIONS: dict[DbTicketStatus | None, frozenset[DbTicketStatus]] = {
     None: frozenset({DbTicketStatus.SUBMITTED}),
     DbTicketStatus.SUBMITTED: frozenset(
-        {DbTicketStatus.UNDER_AI_REVIEW, DbTicketStatus.CANCELLED}
+        {
+            DbTicketStatus.UNDER_AI_REVIEW,
+            DbTicketStatus.AWAITING_APPROVAL,
+            DbTicketStatus.CANCELLED,
+        }
     ),
     DbTicketStatus.UNDER_AI_REVIEW: frozenset(
         {
@@ -221,7 +225,11 @@ ALLOWED_DB_TRANSITIONS: dict[DbTicketStatus | None, frozenset[DbTicketStatus]] =
         }
     ),
     DbTicketStatus.PENDING_VERIFICATION: frozenset(
-        {DbTicketStatus.COMPLETED, DbTicketStatus.ASSIGNED}
+        {
+            DbTicketStatus.COMPLETED,
+            DbTicketStatus.ASSIGNED,
+            DbTicketStatus.IN_PROGRESS,
+        }
     ),
     DbTicketStatus.COMPLETED: frozenset(),
     DbTicketStatus.REJECTED: frozenset(),

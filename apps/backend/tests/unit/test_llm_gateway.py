@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import time
 
 import pytest
 
@@ -36,6 +35,17 @@ class ScriptedClient:
         return str(item)
 
 
+class FakeClock:
+    def __init__(self, initial: float = 1000.0):
+        self.now = initial
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
 class OfflineStub:
     def __init__(self, answer: str = "إجابة احتياطية عربية"):
         self.answer = answer
@@ -58,6 +68,7 @@ def _provider(
             threshold=kw.get("threshold", 3),
             open_seconds=kw.get("open_seconds", 30.0),
             auth_seconds=kw.get("auth_seconds", 300.0),
+            now_fn=kw.get("now_fn", FakeClock()),
         ),
     )
 
@@ -81,11 +92,12 @@ def _fresh_trace():
 
 
 def test_retries_after_429_and_honours_retry_after():
+    clock = FakeClock()
     waits: list[float] = []
 
     def sleeper(seconds: float) -> None:
         waits.append(seconds)
-        time.sleep(seconds)
+        clock.advance(seconds)
 
     client = ScriptedClient(
         [
@@ -94,9 +106,10 @@ def test_retries_after_429_and_honours_retry_after():
         ]
     )
     gateway = _gateway(
-        [_provider("primary", {"k1": client}, ("k1",))],
+        [_provider("primary", {"k1": client}, ("k1",), now_fn=clock)],
         max_attempts=2,
         sleeper=sleeper,
+        now_fn=clock,
     )
     trace = start_trace()
 
@@ -158,6 +171,7 @@ def test_timeout_is_retried_then_succeeds():
 
 
 def test_circuit_breaker_opens_skips_then_half_opens():
+    clock = FakeClock()
     client = ScriptedClient(
         [
             LLMProviderError("boom", transient=True, status_code=500),
@@ -166,8 +180,9 @@ def test_circuit_breaker_opens_skips_then_half_opens():
         ]
     )
     gateway = _gateway(
-        [_provider("primary", {"k": client}, ("k",), threshold=2, open_seconds=0.05)],
+        [_provider("primary", {"k": client}, ("k",), threshold=2, open_seconds=0.05, now_fn=clock)],
         max_attempts=1,
+        now_fn=clock,
     )
 
     assert gateway.complete("sys", "user") == "إجابة احتياطية عربية"
@@ -178,7 +193,7 @@ def test_circuit_breaker_opens_skips_then_half_opens():
     assert gateway.complete("sys", "user") == "إجابة احتياطية عربية"
     assert start_after_open.fallback_reason == "all_keys_cooling"
 
-    time.sleep(0.06)  # let the circuit move to half-open
+    clock.advance(0.06)  # let the circuit move to half-open
     assert gateway.complete("sys", "user") == "نجاح بعد نصف الفتح"
     # half-open probe succeeded -> the circuit closes again
     assert gateway.snapshot()["providers"][0]["keys_open"] == 0

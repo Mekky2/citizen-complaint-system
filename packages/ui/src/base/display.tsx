@@ -7,6 +7,8 @@ import {
   type AvatarProps,
   Badge,
   type BadgeProps,
+  Collapse,
+  type CollapseProps,
   EmptyState,
   type EmptyStateProps,
   Image,
@@ -18,6 +20,8 @@ import {
   type LoaderProps,
   LoadingOverlay,
   type LoadingOverlayProps,
+  Progress,
+  type ProgressProps,
   Skeleton,
   type SkeletonProps,
   Table,
@@ -89,3 +93,9 @@ export const BaseList = List;
 export const BaseListItem = List.Item;
 export type BaseListProps = ListProps;
 export type BaseListItemProps = ListItemProps;
+
+export const BaseCollapse = Collapse;
+export type BaseCollapseProps = CollapseProps;
+
+export const BaseProgress = Progress;
+export type BaseProgressProps = ProgressProps;

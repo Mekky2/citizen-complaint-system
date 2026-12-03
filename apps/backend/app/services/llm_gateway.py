@@ -1,38 +1,40 @@
-"""One LLM gateway used by every agent.
+"""One LLM gateway used by every agent, delegating to ProviderFactory + MultiKeyRouter.
 
-The gateway is the only place that knows about providers. Agents keep calling
-``llm.complete(system, user)`` exactly as before; under that signature the gateway adds:
-
-* a provider chain (primary Mistral/NIM -> optional secondary -> offline rules);
-* several API keys per provider with round-robin rotation;
-* retries with exponential backoff and jitter, honouring ``Retry-After``;
-* a circuit breaker per provider key (closed -> open -> half-open);
-* daily token/request budgets per user and globally;
-* a concurrency semaphore so a burst cannot open hundreds of provider connections;
-* a deterministic offline fallback that answers in Arabic and never raises.
-
-``complete`` never raises. A caller that gets ``""`` treats it as a malformed answer, which is
-already an error path in both agents.
+Preserves the backwards-compatible ``complete(system, user)``, ``ProviderRuntime``,
+``KeyPool``, ``BudgetTracker``, and ``build_gateway(settings)`` API while routing
+across Gemini, Groq, and OpenAI-compatible keys via ``MultiKeyRouter``.
 """
 
 from __future__ import annotations
 
 import logging
-import random
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from app.core.config import Settings
+from app.ai.providers import default_factory
+from app.ai.providers.base import ProviderKeyConfig, ProviderResponse
+from app.ai.providers.registry import ProviderFactory
+from app.ai.router import (
+    PLACEHOLDER_KEYS,
+    KeyHealth,
+    KeyPool,
+    KeyUsageMatrix,
+    MultiKeyRouter,
+    _RouterSlot,
+    configs_from_settings,
+    split_keys,
+)
+from app.config import Settings
+from app.domain.types import BudgetSnapshotDict, LlmGatewaySnapshotDict, ProviderSnapshotDict
+from app.errors.catalog import AllProviderKeysExhaustedError
 from app.services.observability import RequestTrace, current_trace
 from app.services.offline_llm import GroundedTemplateLLM, OfflineToolLLM
 
 logger = logging.getLogger(__name__)
-
-PLACEHOLDER_KEYS = {"", "changeme", "your-nvidia-nim-api-key"}
 
 # Reasons recorded in the trace / logs. Stable codes, no free text.
 REASON_NO_PROVIDER = "no_provider_configured"
@@ -46,18 +48,6 @@ REASON_OFFLINE = "offline_fallback"
 def estimate_tokens(text: str) -> int:
     """Cheap deterministic estimate (Arabic is close to 3 characters per token)."""
     return max(1, len(text or "") // 3)
-
-
-def split_keys(*values: str) -> tuple[str, ...]:
-    """Flatten comma-separated key lists, dropping placeholders and duplicates."""
-    seen: list[str] = []
-    for value in values:
-        for raw in (value or "").split(","):
-            key = raw.strip()
-            if not key or key.lower() in PLACEHOLDER_KEYS or key in seen:
-                continue
-            seen.append(key)
-    return tuple(seen)
 
 
 class ChatClient(Protocol):
@@ -77,137 +67,6 @@ class ProviderConfig:
     max_tokens: int = 1024
 
 
-class KeyHealth:
-    """Circuit breaker + cooldown for one API key. All access is guarded by the pool lock."""
-
-    def __init__(
-        self,
-        key: str,
-        *,
-        threshold: int,
-        open_seconds: float,
-        auth_seconds: float,
-        retry_after_default: float = 5.0,
-    ):
-        self.key = key
-        self.threshold = max(1, threshold)
-        self.open_seconds = max(0.0, open_seconds)
-        self.auth_seconds = max(0.0, auth_seconds)
-        self.retry_after_default = max(0.0, retry_after_default)
-        self.state = "closed"
-        self.failures = 0
-        self.cooldown_until = 0.0
-        self.open_until = 0.0
-        self.successes = 0
-        self.total_failures = 0
-        self.last_status: int | None = None
-
-    def is_available(self, now: float) -> bool:
-        """Pure check used by status snapshots (no state transition)."""
-        if now < self.cooldown_until:
-            return False
-        return not (self.state == "open" and now < self.open_until)
-
-    def available(self, now: float) -> bool:
-        if not self.is_available(now):
-            return False
-        if self.state == "open":
-            self.state = "half_open"  # single probe
-        return True
-
-    def success(self) -> None:
-        self.state = "closed"
-        self.failures = 0
-        self.cooldown_until = 0.0
-        self.open_until = 0.0
-        self.successes += 1
-
-    def failure(self, *, status: int | None, retry_after: float | None, now: float) -> None:
-        self.failures += 1
-        self.total_failures += 1
-        self.last_status = status
-        if status in (401, 403):
-            self.cooldown_until = now + self.auth_seconds
-            self.open_until = self.cooldown_until
-            self.state = "open"
-            return
-        delay = 0.0
-        if status == 429:
-            # Without a Retry-After header, assume a short quota window instead of hammering.
-            delay = retry_after if retry_after is not None else self.retry_after_default
-        if delay:
-            self.cooldown_until = max(self.cooldown_until, now + delay)
-        if self.failures >= self.threshold:
-            self.state = "open"
-            self.open_until = max(now + self.open_seconds, self.cooldown_until)
-            self.cooldown_until = self.open_until
-
-
-class KeyPool:
-    """Round-robin over a provider's keys, skipping cooled-down or open keys."""
-
-    def __init__(self, keys: tuple[str, ...], health: list[KeyHealth]):
-        self._health = health
-        self._lock = threading.Lock()
-        self._next = 0
-        self.keys = keys
-
-    @classmethod
-    def build(
-        cls,
-        keys: tuple[str, ...],
-        *,
-        threshold: int,
-        open_seconds: float,
-        auth_seconds: float,
-        retry_after_default: float = 5.0,
-    ) -> KeyPool:
-        health = [
-            KeyHealth(
-                k,
-                threshold=threshold,
-                open_seconds=open_seconds,
-                auth_seconds=auth_seconds,
-                retry_after_default=retry_after_default,
-            )
-            for k in keys
-        ]
-        return cls(keys, health)
-
-    def acquire(self, now: float | None = None) -> tuple[int, str] | None:
-        now = time.monotonic() if now is None else now
-        with self._lock:
-            total = len(self._health)
-            for offset in range(total):
-                index = (self._next + offset) % total
-                if self._health[index].available(now):
-                    self._next = (index + 1) % total
-                    return index, self._health[index].key
-            return None
-
-    def success(self, index: int) -> None:
-        with self._lock:
-            self._health[index].success()
-
-    def failure(self, index: int, *, status: int | None, retry_after: float | None) -> None:
-        with self._lock:
-            self._health[index].failure(
-                status=status, retry_after=retry_after, now=time.monotonic()
-            )
-
-    def snapshot(self) -> dict[str, Any]:
-        now = time.monotonic()
-        with self._lock:
-            return {
-                "keys_total": len(self._health),
-                "keys_available": sum(1 for item in self._health if item.is_available(now)),
-                "keys_open": sum(1 for item in self._health if item.state == "open"),
-                "keys_half_open": sum(1 for item in self._health if item.state == "half_open"),
-                "failures": sum(item.total_failures for item in self._health),
-                "successes": sum(item.successes for item in self._health),
-            }
-
-
 class BudgetTracker:
     """Daily request/token budgets. Estimates only, reset at UTC midnight."""
 
@@ -219,7 +78,7 @@ class BudgetTracker:
         global_requests: int,
         user_requests: int,
         day_provider: Callable[[], str] | None = None,
-    ):
+    ) -> None:
         self.global_tokens = max(0, global_tokens)
         self.user_tokens = max(0, user_tokens)
         self.global_requests = max(0, global_requests)
@@ -262,7 +121,7 @@ class BudgetTracker:
                 usage["requests"] += 1
                 usage["tokens"] += tokens
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self) -> BudgetSnapshotDict:
         with self._lock:
             self._rollover()
             return {
@@ -290,15 +149,43 @@ class ProviderRuntime:
             return client
 
 
+def _slots_from_runtimes(providers: list[ProviderRuntime]) -> list[_RouterSlot]:
+    slots: list[_RouterSlot] = []
+    idx = 0
+    for runtime in providers:
+        for key_idx, key in enumerate(runtime.pool.keys):
+            cfg = ProviderKeyConfig(
+                provider=runtime.config.name or "openai_compat",
+                model=runtime.config.model,
+                api_key=key or "stub",
+                base_url=runtime.config.base_url or None,
+                timeout_seconds=max(0.1, float(runtime.config.timeout_seconds)),
+                max_tokens=max(1, int(runtime.config.max_tokens)),
+                label=runtime.config.name,
+            )
+            health = runtime.pool._health[key_idx]
+            slots.append(
+                _RouterSlot(
+                    index=idx,
+                    config=cfg,
+                    health=health,
+                    client_loader=lambda rt=runtime, ki=key_idx: rt.client(ki),  # type: ignore[arg-type, return-value]
+                )
+            )
+            idx += 1
+    return slots
+
+
 class LLMGateway:
-    """Provider chain with rotation, retries, circuits, budgets and an offline fallback."""
+    """Gateway with multi-provider rotation, circuits, budgets, and offline fallback."""
 
     def __init__(
         self,
-        providers: list[ProviderRuntime],
+        providers: Sequence[ProviderRuntime | ProviderKeyConfig],
         *,
         offline: ChatClient | None = None,
         budget: BudgetTracker | None = None,
+        factory: ProviderFactory = default_factory,
         max_attempts: int = 3,
         backoff_base_seconds: float = 0.25,
         backoff_max_seconds: float = 3.0,
@@ -306,9 +193,13 @@ class LLMGateway:
         max_tokens: int = 1024,
         max_concurrent_calls: int = 8,
         queue_timeout_seconds: float = 5.0,
+        failure_threshold: int = 3,
+        circuit_open_seconds: float = 30.0,
+        auth_cooldown_seconds: float = 300.0,
+        retry_after_default_seconds: float = 5.0,
         sleeper: Callable[[float], None] = time.sleep,
-    ):
-        self.providers = providers
+        now_fn: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.offline = offline
         self.budget = budget
         self.max_attempts = max(1, max_attempts)
@@ -317,6 +208,7 @@ class LLMGateway:
         self.max_input_tokens = max(256, max_input_tokens)
         self.max_tokens = max(64, max_tokens)
         self._sleep = sleeper
+        self._now = now_fn
         self._semaphore = threading.BoundedSemaphore(max(1, max_concurrent_calls))
         self.queue_timeout_seconds = max(0.0, queue_timeout_seconds)
         self._lock = threading.Lock()
@@ -324,10 +216,53 @@ class LLMGateway:
         self.failures = 0
         self.offline_calls = 0
 
+        items = list(providers)
+        if items and all(isinstance(p, ProviderKeyConfig) for p in items):
+            configs: list[ProviderKeyConfig] = [p for p in items if isinstance(p, ProviderKeyConfig)]
+            self.providers: list[ProviderRuntime] = []
+            self.router = MultiKeyRouter(
+                configs,
+                factory=factory,
+                failure_threshold=failure_threshold,
+                circuit_open_seconds=circuit_open_seconds,
+                auth_cooldown_seconds=auth_cooldown_seconds,
+                retry_after_default_seconds=retry_after_default_seconds,
+                max_attempts=self.max_attempts,
+                backoff_base_seconds=self.backoff_base_seconds,
+                backoff_max_seconds=self.backoff_max_seconds,
+                now_fn=self._now,
+                sleeper=self._sleep,
+            )
+        else:
+            runtimes = [p for p in items if isinstance(p, ProviderRuntime)]
+            self.providers = runtimes
+            self.router = MultiKeyRouter(
+                (),
+                factory=factory,
+                max_attempts=self.max_attempts,
+                backoff_base_seconds=self.backoff_base_seconds,
+                backoff_max_seconds=self.backoff_max_seconds,
+                now_fn=self._now,
+                sleeper=self._sleep,
+                prebuilt_slots=_slots_from_runtimes(runtimes),
+            )
+
+    @classmethod
+    def from_configs(
+        cls,
+        configs: Sequence[ProviderKeyConfig],
+        **kwargs: Any,
+    ) -> LLMGateway:
+        """Build a gateway directly from an ordered list of ``ProviderKeyConfig``."""
+        return cls(list(configs), **kwargs)
+
+    @classmethod
+    def from_settings(cls, settings: Settings, **kwargs: Any) -> LLMGateway:
+        """Build a configured gateway from ``Settings``."""
+        return build_gateway(settings, **kwargs)
+
     # ------------------------------------------------------------- public API
     def complete(self, system: str, user: str, *, user_id: str | None = None) -> str:
-        # Share the API request trace when one exists; otherwise use a throwaway trace so a
-        # direct agent call never leaks state into the next call in the same context.
         trace = current_trace() or RequestTrace()
         user_id = user_id or trace.user_id
         prompt_tokens = estimate_tokens(system) + estimate_tokens(user) + self.max_tokens
@@ -347,21 +282,56 @@ class LLMGateway:
         finally:
             self._semaphore.release()
 
-    def snapshot(self) -> dict[str, Any]:
+    def generate(
+        self,
+        *,
+        messages: Sequence[Mapping[str, Any]],
+        system_prompt: str | None = None,
+        tools: Sequence[Mapping[str, Any]] | None = None,
+        tool_choice: str | Mapping[str, Any] | None = None,
+        response_schema: Mapping[str, Any] | None = None,
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> ProviderResponse:
+        """Structured provider call raising ``AllProviderKeysExhaustedError`` if all keys fail."""
+        trace = current_trace() or RequestTrace()
+        return self.router.generate(
+            messages=messages,
+            system_prompt=system_prompt,
+            tools=tools,
+            tool_choice=tool_choice,
+            response_schema=response_schema,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            on_attempt=trace.note_provider,
+            on_retry=trace.note_retry,
+        )
+
+    def usage_matrix(self) -> KeyUsageMatrix:
+        """Return the current per-key usage and circuit matrix."""
+        return self.router.usage_matrix()
+
+    def snapshot(self) -> LlmGatewaySnapshotDict:
         with self._lock:
             calls, failures, offline = self.calls, self.failures, self.offline_calls
-        return {
-            "calls": calls,
-            "failures": failures,
-            "offline_calls": offline,
-            "providers": [
+        provider_views: list[ProviderSnapshotDict] = (
+            [
                 {
                     "name": provider.config.name,
                     "model": provider.config.model,
                     **provider.pool.snapshot(),
                 }
                 for provider in self.providers
-            ],
+            ]
+            if self.providers
+            else self.router.provider_snapshots()
+        )
+        return {
+            "calls": calls,
+            "failures": failures,
+            "offline_calls": offline,
+            "providers": provider_views,
+            "usage_matrix": self.router.usage_matrix().model_dump(mode="json"),  # type: ignore[typeddict-item]
             "budget": self.budget.snapshot() if self.budget else None,
             "offline_available": self.offline is not None,
         }
@@ -370,62 +340,29 @@ class LLMGateway:
     def _call_chain(
         self, system: str, user: str, trace: RequestTrace, user_id: str | None
     ) -> str | None:
-        if not self.providers:
+        if not self.router.has_keys:
             trace.degrade(REASON_NO_PROVIDER)
             return None
 
-        attempted = False
-        saw_error = False
-        for attempt in range(1, self.max_attempts + 1):
-            wait_hint = 0.0
-            for provider in self.providers:
-                # Try each key at most once per round, so a dead key rotates instead of
-                # absorbing every attempt.
-                used: set[int] = set()
-                for _ in range(len(provider.pool.keys)):
-                    picked = provider.pool.acquire()
-                    if picked is None:
-                        break
-                    index, _key = picked
-                    if index in used:
-                        break
-                    used.add(index)
-                    attempted = True
-                    trace.note_provider(provider.config.name)
-                    try:
-                        text = provider.client(index).complete(system, user)
-                    except Exception as exc:  # noqa: BLE001 - provider errors never escape
-                        saw_error = True
-                        status = getattr(exc, "status_code", None)
-                        retry_after = getattr(exc, "retry_after_seconds", None)
-                        if isinstance(retry_after, int | float):
-                            wait_hint = max(wait_hint, float(retry_after))
-                        provider.pool.failure(index, status=status, retry_after=retry_after)
-                        logger.warning(
-                            "llm provider error provider=%s status=%s type=%s",
-                            provider.config.name,
-                            status,
-                            type(exc).__name__,
-                        )
-                        continue
-                    provider.pool.success(index)
-                    if not isinstance(text, str):
-                        continue
-                    self._record_call(trace, user_id, system, user, text, degraded=False)
-                    return text
+        try:
+            response = self.router.generate(
+                messages=[{"role": "user", "content": user}],
+                system_prompt=system,
+                on_attempt=trace.note_provider,
+                on_retry=trace.note_retry,
+            )
+        except AllProviderKeysExhaustedError as exc:
+            with self._lock:
+                self.failures += 1
+            reason = str(exc.details.get("reason") or REASON_PROVIDER_ERROR)
+            trace.degrade(reason)
+            return None
 
-            if attempt < self.max_attempts:
-                trace.note_retry()
-                # Honour Retry-After when the provider sent one, otherwise back off.
-                self._sleep(max(self._backoff(attempt), wait_hint))
-
-        with self._lock:
-            self.failures += 1
-        if not attempted:
-            trace.degrade(REASON_ALL_COOLING)
-        elif saw_error:
-            trace.degrade(REASON_PROVIDER_ERROR)
-        return None
+        text = response.text
+        if not isinstance(text, str):
+            return None
+        self._record_call(trace, user_id, system, user, text, degraded=False)
+        return text
 
     def _degrade(
         self,
@@ -492,11 +429,6 @@ class LLMGateway:
         trace.note_tokens(estimate_tokens(user) - estimate_tokens(head + tail))
         return system, f"{head}\n...\n{tail}"
 
-    def _backoff(self, attempt: int) -> float:
-        raw = self.backoff_base_seconds * (2 ** (attempt - 1))
-        jitter = random.uniform(0, self.backoff_base_seconds)
-        return min(self.backoff_max_seconds, raw + jitter)
-
 
 # --------------------------------------------------------------------------- builders
 def _nim_factory(config: ProviderConfig, key: str) -> ChatClient:
@@ -511,58 +443,14 @@ def _nim_factory(config: ProviderConfig, key: str) -> ChatClient:
     )
 
 
-def build_gateway(settings: Settings) -> LLMGateway:
-    """Build the gateway from settings. Any OpenAI-compatible endpoint works."""
-    primary_keys = split_keys(settings.llm_api_keys, settings.llm_api_key)
-    secondary_keys = split_keys(settings.llm_secondary_api_keys)
-    max_call = min(float(settings.llm_timeout_seconds), float(settings.llm_max_call_seconds))
-
-    providers: list[ProviderRuntime] = []
-    if primary_keys:
-        config = ProviderConfig(
-            name=settings.llm_provider or "nvidia_nim",
-            model=settings.llm_model,
-            base_url=settings.llm_base_url,
-            keys=primary_keys,
-            timeout_seconds=max(1.0, max_call),
-            max_tokens=settings.llm_max_tokens,
-        )
-        providers.append(
-            ProviderRuntime(
-                config=config,
-                factory=_nim_factory,
-                pool=KeyPool.build(
-                    primary_keys,
-                    threshold=settings.llm_circuit_failure_threshold,
-                    open_seconds=settings.llm_circuit_open_seconds,
-                    auth_seconds=settings.llm_auth_cooldown_seconds,
-                    retry_after_default=settings.llm_retry_after_default_seconds,
-                ),
-            )
-        )
-
-    if secondary_keys and settings.llm_secondary_model and settings.llm_secondary_base_url:
-        config = ProviderConfig(
-            name=settings.llm_secondary_name or "secondary",
-            model=settings.llm_secondary_model,
-            base_url=settings.llm_secondary_base_url,
-            keys=secondary_keys,
-            timeout_seconds=max(1.0, float(settings.llm_secondary_timeout_seconds)),
-            max_tokens=settings.llm_max_tokens,
-        )
-        providers.append(
-            ProviderRuntime(
-                config=config,
-                factory=_nim_factory,
-                pool=KeyPool.build(
-                    secondary_keys,
-                    threshold=settings.llm_circuit_failure_threshold,
-                    open_seconds=settings.llm_circuit_open_seconds,
-                    auth_seconds=settings.llm_auth_cooldown_seconds,
-                    retry_after_default=settings.llm_retry_after_default_seconds,
-                ),
-            )
-        )
+def build_gateway(
+    settings: Settings,
+    *,
+    now_fn: Callable[[], float] = time.monotonic,
+    sleeper: Callable[[float], None] = time.sleep,
+) -> LLMGateway:
+    """Build the gateway from settings using ProviderFactory + MultiKeyRouter."""
+    configs = configs_from_settings(settings)
 
     offline = None
     if settings.llm_offline_fallback:
@@ -576,7 +464,7 @@ def build_gateway(settings: Settings) -> LLMGateway:
     )
 
     return LLMGateway(
-        providers,
+        configs,
         offline=offline,
         budget=budget,
         max_attempts=settings.llm_max_attempts,
@@ -586,4 +474,33 @@ def build_gateway(settings: Settings) -> LLMGateway:
         max_tokens=settings.llm_max_tokens,
         max_concurrent_calls=settings.llm_max_concurrent_calls,
         queue_timeout_seconds=settings.llm_queue_timeout_seconds,
+        failure_threshold=settings.llm_circuit_failure_threshold,
+        circuit_open_seconds=settings.llm_circuit_open_seconds,
+        auth_cooldown_seconds=settings.llm_auth_cooldown_seconds,
+        retry_after_default_seconds=settings.llm_retry_after_default_seconds,
+        sleeper=sleeper,
+        now_fn=now_fn,
     )
+
+
+__all__ = [
+    "BudgetTracker",
+    "ChatClient",
+    "ClientFactory",
+    "KeyHealth",
+    "KeyPool",
+    "KeyUsageMatrix",
+    "LLMGateway",
+    "PLACEHOLDER_KEYS",
+    "ProviderConfig",
+    "ProviderRuntime",
+    "REASON_ALL_COOLING",
+    "REASON_BUDGET",
+    "REASON_BUSY",
+    "REASON_NO_PROVIDER",
+    "REASON_OFFLINE",
+    "REASON_PROVIDER_ERROR",
+    "build_gateway",
+    "estimate_tokens",
+    "split_keys",
+]

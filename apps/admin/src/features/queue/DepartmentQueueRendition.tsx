@@ -7,6 +7,8 @@ import {
   formatTicketStatus,
   getCategoryLabel,
   getDepartmentLabel,
+  type InteractiveStatus,
+  type OperationalState,
   type QueueStats,
   type SeverityLevel,
   type TicketSummary,
@@ -18,11 +20,13 @@ import {
   AppCopyButton,
   AppDataTable,
   type AppDataTableColumn,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppEmptyState,
-  AppErrorBanner,
   AppIcon,
   AppPageHeader,
   AppStatusPill,
+  AppSystemStateBanner,
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
 import { AdminShell } from '../../shared/AdminShell';
@@ -41,7 +45,11 @@ export interface DepartmentQueueRenditionProps {
   readonly statsError: string | undefined;
   readonly tickets: ReadonlyArray<TicketSummary>;
   readonly ticketsLoading: boolean;
+  readonly ticketsRefreshing: boolean;
   readonly ticketsError: string | undefined;
+  readonly combinedErrorDetails: AppDevErrorDetails | null;
+  readonly operationalState: OperationalState;
+  readonly refreshStatus: InteractiveStatus;
   readonly statusFilter: VisibleQueueStatus | 'ALL';
   readonly severityFilter: SeverityLevel | 'ALL';
   readonly onStatusChange: (status: VisibleQueueStatus | 'ALL') => void;
@@ -133,7 +141,11 @@ export function DepartmentQueueRendition({
   statsError,
   tickets,
   ticketsLoading,
+  ticketsRefreshing,
   ticketsError,
+  combinedErrorDetails,
+  operationalState,
+  refreshStatus,
   statusFilter,
   severityFilter,
   onStatusChange,
@@ -164,7 +176,7 @@ export function DepartmentQueueRendition({
         <AppPageHeader
           title="Department Queue"
           subtitle={`Active complaints routed to ${departmentName}. Tickets in Received processing are hidden until analysis finishes.`}
-          icon="clipboardList"
+          icon="layoutDashboard"
         />
 
         <QueueKpiRowComponent
@@ -176,28 +188,43 @@ export function DepartmentQueueRendition({
         <QueueFiltersComponent
           statusFilter={statusFilter}
           severityFilter={severityFilter}
-          loading={ticketsLoading || statsLoading}
+          refreshStatus={refreshStatus}
           onStatusChange={onStatusChange}
           onSeverityChange={onSeverityChange}
           onRefresh={onRefresh}
         />
 
-        {combinedError !== undefined ? (
-          <AppErrorBanner
-            tone="danger"
-            title="Failed to load department queue"
-            message={combinedError}
-            retryLabel="Retry"
-            onRetry={onRefresh}
-            retrying={ticketsLoading || statsLoading}
+        {operationalState !== 'idle' ? (
+          <AppSystemStateBanner
+            state={operationalState}
+            title={
+              operationalState === 'failure'
+                ? 'Failed to load department queue'
+                : operationalState === 'bootstrapping'
+                  ? 'Loading department queue'
+                  : 'Refreshing department queue'
+            }
+            message={
+              operationalState === 'failure'
+                ? combinedError
+                : operationalState === 'bootstrapping'
+                  ? 'Fetching department KPIs and severity-ordered tickets...'
+                  : 'Updating queue stats and tickets in place...'
+            }
+            retryLabel={operationalState === 'failure' ? 'Retry' : undefined}
+            onRetry={operationalState === 'failure' ? onRefresh : undefined}
+            retrying={ticketsRefreshing || ticketsLoading || statsLoading}
           />
         ) : null}
+
+        {combinedError !== undefined ? <AppDevErrorDebugger error={combinedErrorDetails} /> : null}
 
         <AppDataTable
           columns={QUEUE_COLUMNS}
           rows={tickets}
           getRowKey={(ticket) => ticket.ticket_id}
           loading={ticketsLoading}
+          refreshing={ticketsRefreshing}
           stickyHeader
           maxBlockSize
           emptyState={

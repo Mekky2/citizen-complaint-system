@@ -4,6 +4,18 @@
   gap: var(--ccs-space-lg);
 }
 
+.breadcrumbBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-md);
+}
+
+.ticketSwitcher {
+  min-inline-size: min(100%, calc(var(--ccs-sidebar-width) * 1.2));
+  flex: 0 1 calc(var(--ccs-sidebar-width) * 1.4);
+}
+
 .backLink {
   display: inline-flex;
   align-items: center;

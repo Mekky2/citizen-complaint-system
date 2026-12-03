@@ -189,7 +189,7 @@ def test_double_confirmation_creates_one_ticket(client):
         )
 
     assert [response.status_code for response in responses] == [200, 200]
-    assert len(client.get("/api/v1/tickets").json()) == 1
+    assert len(client.get("/api/v1/chat/tickets").json()) == 1
 
 
 def test_hundred_concurrent_sessions_are_isolated_and_never_500(client):
@@ -222,7 +222,7 @@ def test_hundred_concurrent_sessions_are_isolated_and_never_500(client):
         assert confirmed["ticket"]["status"] == "Pending"
         assert confirmed["ticket"]["description"].find(f"Z{index}Q") >= 0
 
-    tickets = client.get("/api/v1/tickets").json()
+    tickets = client.get("/api/v1/chat/tickets").json()
     assert len(tickets) == sessions
     assert len({ticket["ticket_id"] for ticket in tickets}) == sessions
     assert elapsed < 60, f"unbounded latency: {elapsed:.1f}s"

@@ -1,10 +1,12 @@
 'use client';
 
 import {
+  type AppAbility,
   type CategoryKey,
   formatSeverity,
   getCategoryLabel,
   getDepartmentCategories,
+  type InteractiveStatus,
   isCategoryKey,
   isSeverityLevel,
   SEVERITY_LEVELS,
@@ -14,6 +16,8 @@ import {
 import {
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppSelect,
   AppStatusPill,
@@ -24,11 +28,14 @@ import { SEVERITY_TONE_MAP } from '../../shared/ticketPresentation';
 import classes from './TicketDetail.module.css';
 
 export interface AiRecommendationsCardComponentProps {
+  readonly ability: AppAbility;
   readonly ticket: TicketDetail;
   readonly overrideCategory: CategoryKey | '';
   readonly overrideSeverity: SeverityLevel;
   readonly overrideNote: string;
   readonly overrideError: string | undefined;
+  readonly overrideErrorDetails: AppDevErrorDetails | null;
+  readonly overrideStatus: InteractiveStatus;
   readonly savingOverride: boolean;
   readonly onCategoryChange: (category: CategoryKey) => void;
   readonly onSeverityChange: (severity: SeverityLevel) => void;
@@ -37,11 +44,14 @@ export interface AiRecommendationsCardComponentProps {
 }
 
 export function AiRecommendationsCardComponent({
+  ability,
   ticket,
   overrideCategory,
   overrideSeverity,
   overrideNote,
   overrideError,
+  overrideErrorDetails,
+  overrideStatus,
   savingOverride,
   onCategoryChange,
   onSeverityChange,
@@ -58,13 +68,15 @@ export function AiRecommendationsCardComponent({
     label: formatSeverity(level, 'en'),
   }));
 
-  const canOverride = ticket.status === 'Pending' || ticket.status === 'Approved';
+  const canOverride =
+    ability.can('triage', 'Ticket') &&
+    (ticket.status === 'Pending' || ticket.status === 'Approved');
 
   return (
     <AppCard
       title="AI Triage & Recommendations"
       subtitle="Automated department classification and English operational guidance"
-      icon="shieldAlert"
+      icon="sparkles"
       actions={
         <AppStatusPill tone={SEVERITY_TONE_MAP[ticket.severity]}>
           {formatSeverity(ticket.severity, 'en')}
@@ -116,7 +128,10 @@ export function AiRecommendationsCardComponent({
               Manual Category & Severity Override
             </AppText>
             {overrideError !== undefined ? (
-              <AppErrorBanner tone="danger" message={overrideError} />
+              <div className={classes['stack']}>
+                <AppErrorBanner tone="danger" message={overrideError} />
+                <AppDevErrorDebugger error={overrideErrorDetails} />
+              </div>
             ) : null}
             <div className={classes['overrideRow']}>
               <AppSelect
@@ -154,8 +169,8 @@ export function AiRecommendationsCardComponent({
               <AppButton
                 variant="secondary"
                 size="sm"
-                loading={savingOverride}
-                disabled={overrideCategory === ''}
+                status={overrideStatus}
+                workingLabel="Saving..."
                 onClick={onSaveOverride}
               >
                 Save Classification Override

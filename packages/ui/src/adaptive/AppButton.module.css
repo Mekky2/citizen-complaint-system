@@ -56,3 +56,17 @@
 .variantDanger:hover:not(:disabled) {
   background-color: var(--ccs-action-danger-hover-bg);
 }
+
+.button[data-status="success"],
+.button[data-status="success"]:hover:not(:disabled) {
+  background-color: var(--ccs-status-success-bg);
+  color: var(--ccs-status-success-fg);
+  border: var(--ccs-border-width-thin) solid var(--ccs-status-success-border);
+}
+
+.button[data-status="failure"],
+.button[data-status="failure"]:hover:not(:disabled) {
+  background-color: var(--ccs-action-danger-bg);
+  color: var(--ccs-action-danger-fg);
+  border: var(--ccs-border-width-thin) solid var(--ccs-action-danger-border);
+}

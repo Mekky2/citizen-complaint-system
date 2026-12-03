@@ -38,7 +38,7 @@ export function TicketAuditLogComponent({ entries }: TicketAuditLogComponentProp
     <AppCard
       title="Audit Log"
       subtitle="Chronological lifecycle decisions and verification history"
-      icon="clock"
+      icon="history"
     >
       {steps.length > 0 ? (
         <AppTimeline steps={steps} />

@@ -55,14 +55,14 @@ export function PortalShellRendition({
     ? [
         { href: portalPaths.home(), label: copy.navCitizenHome, icon: 'clipboardList' },
         { href: portalPaths.submit(), label: copy.navSubmit, icon: 'plus' },
-        { href: portalPaths.track(), label: copy.navTrack, icon: 'search' },
+        { href: portalPaths.track(), label: copy.navTrack, icon: 'history' },
         { href: portalPaths.tickets(), label: copy.navMyTickets, icon: 'fileText' },
         { href: portalPaths.profile(), label: copy.navProfile, icon: 'user' },
       ]
     : [
         { href: portalPaths.landing(), label: copy.navHome, icon: 'building' },
         { href: portalPaths.submit(), label: copy.navSubmit, icon: 'plus' },
-        { href: portalPaths.track(), label: copy.navTrack, icon: 'search' },
+        { href: portalPaths.track(), label: copy.navTrack, icon: 'history' },
         { href: portalPaths.tickets(), label: copy.navMyTickets, icon: 'fileText' },
       ];
 

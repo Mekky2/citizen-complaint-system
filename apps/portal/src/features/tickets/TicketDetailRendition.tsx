@@ -4,17 +4,20 @@ import { formatDateTime, formatNumber, formatTicketStatus, getGoogleMapsUrl } fr
 import { portalPaths } from '@ccs/core/routing';
 import type { TicketDetail } from '@ccs/core/schemas';
 import { getCategoryLabel, getDepartmentLabel } from '@ccs/core/taxonomy';
-import type { Locale } from '@ccs/core/types';
+import type { Locale, OperationalState } from '@ccs/core/types';
 import {
   AppBadge,
   AppBidiText,
   AppButton,
   AppCard,
   AppCopyButton,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppEmptyState,
   AppErrorBanner,
   AppIcon,
   AppStatusPill,
+  AppSystemStateBanner,
   AppText,
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
@@ -27,9 +30,21 @@ import classes from './CitizenTickets.module.css';
 export type TicketDetailOutcome =
   | { readonly kind: 'unauthenticated' }
   | { readonly kind: 'not-found' }
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'error'; readonly message: string }
-  | { readonly kind: 'ready'; readonly ticket: TicketDetail };
+  | { readonly kind: 'loading'; readonly operationalState: OperationalState }
+  | {
+      readonly kind: 'error';
+      readonly operationalState: OperationalState;
+      readonly message: string;
+      readonly devError?: AppDevErrorDetails | undefined;
+    }
+  | {
+      readonly kind: 'ready';
+      readonly ticket: TicketDetail;
+      readonly operationalState: OperationalState;
+      readonly isRefreshing: boolean;
+      readonly refreshError?: string | undefined;
+      readonly devError?: AppDevErrorDetails | undefined;
+    };
 
 export interface TicketDetailRenditionProps {
   readonly locale: Locale;
@@ -49,7 +64,7 @@ export function TicketDetailRendition({ locale, outcome, onRetry }: TicketDetail
 
       {outcome.kind === 'unauthenticated' ? (
         <AppEmptyState
-          icon="user"
+          icon="lock"
           title={copy.authRequiredTitle}
           description={copy.authRequiredBody}
           action={
@@ -71,23 +86,43 @@ export function TicketDetailRendition({ locale, outcome, onRetry }: TicketDetail
       ) : null}
 
       {outcome.kind === 'error' ? (
-        <AppErrorBanner
-          tone="danger"
-          message={outcome.message}
-          retryLabel={copy.retryLabel}
-          onRetry={onRetry}
-        />
+        <>
+          <AppSystemStateBanner
+            state={outcome.operationalState}
+            message={outcome.message}
+            retryLabel={copy.retryLabel}
+            onRetry={onRetry}
+          />
+          <AppDevErrorDebugger error={outcome.devError} />
+        </>
       ) : null}
 
       {outcome.kind === 'loading' ? (
-        <div className={classes['skeletonStack']}>
-          <AppText loading skeletonHeight={120} skeletonWidth="100%" />
-          <AppText loading skeletonHeight={180} skeletonWidth="100%" />
-        </div>
+        <>
+          <AppSystemStateBanner state={outcome.operationalState} message={copy.loadingData} />
+          <div className={classes['skeletonStack']}>
+            <AppText loading skeletonHeight={120} skeletonWidth="100%" />
+            <AppText loading skeletonHeight={180} skeletonWidth="100%" />
+          </div>
+        </>
       ) : null}
 
       {outcome.kind === 'ready' ? (
         <>
+          {outcome.isRefreshing ? (
+            <AppSystemStateBanner state={outcome.operationalState} message={copy.refreshingData} />
+          ) : outcome.refreshError ? (
+            <>
+              <AppSystemStateBanner
+                state={outcome.operationalState}
+                message={outcome.refreshError}
+                retryLabel={copy.retryLabel}
+                onRetry={onRetry}
+                retrying={outcome.isRefreshing}
+              />
+              <AppDevErrorDebugger error={outcome.devError} />
+            </>
+          ) : null}
           <AppCard
             title={`${copy.detailHeadingPrefix} ${outcome.ticket.ticket_id}`}
             subtitle={getDepartmentLabel(outcome.ticket.department, locale)}
@@ -165,7 +200,7 @@ export function TicketDetailRendition({ locale, outcome, onRetry }: TicketDetail
                 </div>
               </AppCard>
 
-              <AppCard title={copy.detailAuditTitle} icon="clock">
+              <AppCard title={copy.detailAuditTitle} icon="history">
                 {outcome.ticket.audit_log.length > 0 ? (
                   <ol className={classes['auditList']}>
                     {[...outcome.ticket.audit_log].reverse().map((entry, idx) => (

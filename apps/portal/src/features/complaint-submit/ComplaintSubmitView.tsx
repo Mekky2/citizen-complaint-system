@@ -15,7 +15,7 @@ import {
   NationalIdSchema,
 } from '@ccs/core/schemas';
 import { TAXONOMY_LIST } from '@ccs/core/taxonomy';
-import { isDepartmentKey, type Locale } from '@ccs/core/types';
+import { type InteractiveStatus, isDepartmentKey, type Locale } from '@ccs/core/types';
 import type { AppFileRejection, AppFileWithPath } from '@ccs/ui/adaptive';
 import { Effect, Exit } from 'effect';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -24,9 +24,10 @@ import {
   submitComplaintEffect,
   uploadComplaintAttachmentsEffect,
 } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
 import { formatNationalIdVerified, getPortalCopy } from '../../shared/messages';
+import { toMutationInteractiveStatus } from '../../shared/statusMeta';
 import {
   type ComplaintFormErrors,
   type ComplaintFormFields,
@@ -298,17 +299,43 @@ export function ComplaintSubmitView() {
       return undefined;
     }
     const err = submitMutation.error;
+    const devError = toDevErrorDetails(err);
     if ('_tag' in err && err._tag === 'ConsistencyRejectionError') {
       return {
         tone: 'warning' as const,
         title: copy.rejectionHeading,
-        message: err.reason,
+        message: formatAppErrorMessage(err, locale),
+        devError,
       };
     }
     return {
       tone: 'danger' as const,
       message: formatAppErrorMessage(err, locale),
+      devError,
     };
+  })();
+
+  const submitStatus: InteractiveStatus = toMutationInteractiveStatus({
+    isLoading: submitMutation.isLoading,
+    isSuccess: submitMutation.isSuccess,
+    isError: submitMutation.isError,
+    isDisabled: !isOnline,
+  });
+
+  const dropzoneStatus: InteractiveStatus = (() => {
+    if (submitMutation.isLoading && attachments.length > 0) {
+      return 'working';
+    }
+    if (!isOnline || submitMutation.isLoading || attachments.length >= 5) {
+      return 'disabled';
+    }
+    if (attachmentError !== undefined) {
+      return 'failure';
+    }
+    if (attachments.length > 0) {
+      return 'success';
+    }
+    return 'idle';
   })();
 
   return (
@@ -322,8 +349,8 @@ export function ComplaintSubmitView() {
       nationalIdVerifiedText={verifiedText}
       submissionError={submissionError}
       submittedTicketId={submitMutation.isSuccess ? submitMutation.data?.ticket_id : undefined}
-      submitting={submitMutation.isLoading}
-      disabled={!isOnline}
+      submitStatus={submitStatus}
+      dropzoneStatus={dropzoneStatus}
       onFieldChange={handleFieldChange}
       onFieldBlur={handleFieldBlur}
       onCoordinatesChange={(coords) => {

@@ -1,10 +1,12 @@
 'use client';
 
 import { portalPaths } from '@ccs/core/routing';
-import type { Locale } from '@ccs/core/types';
+import type { InteractiveStatus, Locale } from '@ccs/core/types';
 import {
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppIcon,
   AppPageHeader,
@@ -39,8 +41,8 @@ export interface CitizenRegisterRenditionProps {
   readonly errors: CitizenRegisterErrors;
   readonly nationalIdVerifiedText?: string | undefined;
   readonly submitError?: string | undefined;
-  readonly submitting: boolean;
-  readonly disabled: boolean;
+  readonly submitDevError?: AppDevErrorDetails | undefined;
+  readonly submitStatus: InteractiveStatus;
   readonly onFieldChange: (field: keyof CitizenRegisterFields, value: string) => void;
   readonly onFieldBlur: (field: keyof CitizenRegisterFields) => void;
   readonly onSubmit: () => void;
@@ -52,8 +54,8 @@ export function CitizenRegisterRendition({
   errors,
   nationalIdVerifiedText,
   submitError,
-  submitting,
-  disabled,
+  submitDevError,
+  submitStatus,
   onFieldChange,
   onFieldBlur,
   onSubmit,
@@ -67,7 +69,7 @@ export function CitizenRegisterRendition({
 
   return (
     <div className={classes['frame']}>
-      <AppPageHeader title={copy.registerTitle} subtitle={copy.registerSubtitle} icon="user" />
+      <AppPageHeader title={copy.registerTitle} subtitle={copy.registerSubtitle} icon="lock" />
 
       <AppCard>
         <form onSubmit={handleSubmit} className={classes['form']} noValidate>
@@ -137,18 +139,23 @@ export function CitizenRegisterRendition({
             {...(errors.password !== undefined ? { error: errors.password } : {})}
           />
 
-          {submitError ? <AppErrorBanner tone="danger" message={submitError} /> : null}
+          {submitError ? (
+            <>
+              <AppErrorBanner tone="danger" message={submitError} />
+              <AppDevErrorDebugger error={submitDevError} />
+            </>
+          ) : null}
 
           <AppButton
             type="submit"
             variant="primary"
             size="md"
             fullWidth
-            loading={submitting}
-            disabled={disabled}
+            status={submitStatus}
+            workingLabel={copy.registerBusy}
             leftSection={<AppIcon name="check" size={16} />}
           >
-            {submitting ? copy.registerBusy : copy.registerSubmit}
+            {copy.registerSubmit}
           </AppButton>
         </form>
       </AppCard>

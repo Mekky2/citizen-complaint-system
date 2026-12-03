@@ -6,13 +6,16 @@ nowhere else — no module reaches into os.environ directly.
 """
 
 from functools import lru_cache
-from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
-CcsEnvMode = Literal["dev", "test", "staging", "production"]
+from app.domain.types import CcsEnvMode, SeedMode
 
 _CCS_ENV_ALIASES: dict[str, CcsEnvMode] = {
     "dev": "dev",
@@ -63,6 +66,7 @@ class Settings(BaseSettings):
     supabase_url: str = "http://127.0.0.1:54321"
     supabase_publishable_key: str = ""
     supabase_secret_key: str = ""
+    supabase_jwt_secret: str = ""
 
     # --- JWT ----------------------------------------------------------------
     jwt_secret_key: str = "change-me"
@@ -77,6 +81,10 @@ class Settings(BaseSettings):
 
     # --- App & CORS ---------------------------------------------------------
     ccs_env: CcsEnvMode = "dev"
+    ccs_app_name: str = "Citizen Complaint System"
+    ccs_org_name: str = "EG Civic Operations"
+    ccs_support_email: str = "support@civic.local"
+    ccs_seed_mode: SeedMode = "demo"
     environment: str = "development"
     app_env: str = "dev"
     cors_origins: str = DEFAULT_CORS_ORIGINS
@@ -96,6 +104,13 @@ class Settings(BaseSettings):
     llm_base_url: str = "https://integrate.api.nvidia.com/v1"
     llm_api_key: str = ""
     llm_timeout_seconds: int = 120
+    gemini_api_key: str = ""
+    gemini_api_keys: str = ""
+    gemini_model: str = ""
+    groq_api_key: str = ""
+    groq_api_keys: str = ""
+    groq_model: str = ""
+    llm_keys_json: str = ""
 
     # --- RAG embeddings & retrieval ----------------------------------------
     embedding_provider: str = "hashing"
@@ -205,6 +220,19 @@ class Settings(BaseSettings):
                 f"Invalid configuration for ccs_env={self.ccs_env!r}: " + "; ".join(errors)
             )
         return self
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        if getattr(init_settings, "init_kwargs", None):
+            return (init_settings, env_settings, file_secret_settings)
+        return (init_settings, env_settings, dotenv_settings, file_secret_settings)
 
 
 Env = Settings

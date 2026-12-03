@@ -1,11 +1,15 @@
 'use client';
 
+import type { InteractiveStatus, OperationalState } from '@ccs/core';
 import {
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppIcon,
   AppPasswordInput,
+  AppSystemStateBanner,
   AppText,
   AppTextInput,
 } from '@ccs/ui/adaptive';
@@ -18,6 +22,9 @@ export interface StaffLoginRenditionProps {
   readonly emailError?: string | undefined;
   readonly passwordError?: string | undefined;
   readonly submitError?: string | undefined;
+  readonly submitErrorDetails?: AppDevErrorDetails | null | undefined;
+  readonly operationalState: OperationalState;
+  readonly signInStatus: InteractiveStatus;
   readonly isOffline: boolean;
   readonly loading: boolean;
   readonly onEmailChange: (value: string) => void;
@@ -31,6 +38,9 @@ export function StaffLoginRendition({
   emailError,
   passwordError,
   submitError,
+  submitErrorDetails,
+  operationalState,
+  signInStatus,
   isOffline,
   loading,
   onEmailChange,
@@ -53,7 +63,7 @@ export function StaffLoginRendition({
         <AppCard
           title="Staff Sign In"
           subtitle="Use your seeded municipal reviewer or maintenance account."
-          icon="user"
+          icon="lock"
         >
           <form className={classes['form']} onSubmit={onSubmit} noValidate>
             {isOffline ? (
@@ -64,9 +74,19 @@ export function StaffLoginRendition({
               />
             ) : null}
 
-            {submitError !== undefined ? (
-              <AppErrorBanner tone="danger" title="Sign in failed" message={submitError} />
+            {operationalState !== 'idle' ? (
+              <AppSystemStateBanner
+                state={operationalState}
+                title={operationalState === 'failure' ? 'Sign in failed' : 'Signing in'}
+                message={
+                  operationalState === 'failure'
+                    ? submitError
+                    : 'Authenticating staff credentials with Supabase Auth...'
+                }
+              />
             ) : null}
+
+            {submitError !== undefined ? <AppDevErrorDebugger error={submitErrorDetails} /> : null}
 
             <AppTextInput
               label="Work Email"
@@ -95,8 +115,9 @@ export function StaffLoginRendition({
               type="submit"
               variant="primary"
               fullWidth
-              loading={loading}
-              disabled={isOffline}
+              status={signInStatus}
+              workingLabel="Signing In..."
+              leftSection={<AppIcon name="lock" size={16} />}
             >
               Sign In to Dashboard
             </AppButton>

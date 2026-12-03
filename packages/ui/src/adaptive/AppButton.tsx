@@ -1,9 +1,10 @@
 'use client';
 
 import type { MouseEventHandler, ReactNode } from 'react';
-import { BaseButton, type BaseButtonProps } from '../base';
+import { BaseButton, type BaseButtonProps, BaseIcon } from '../base';
 import classes from './AppButton.module.css';
 import { joinClasses } from './classNames';
+import type { UiInteractiveStatus } from './states';
 
 export type AppButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -19,6 +20,10 @@ export interface AppButtonProps {
   variant?: AppButtonVariant | undefined;
   type?: 'button' | 'submit' | 'reset' | undefined;
   size?: BaseButtonProps['size'] | undefined;
+  status?: UiInteractiveStatus | undefined;
+  workingLabel?: ReactNode | undefined;
+  successLabel?: ReactNode | undefined;
+  failureLabel?: ReactNode | undefined;
   loading?: boolean | undefined;
   disabled?: boolean | undefined;
   fullWidth?: boolean | undefined;
@@ -34,6 +39,10 @@ export function AppButton({
   variant = 'primary',
   type = 'button',
   size,
+  status,
+  workingLabel,
+  successLabel,
+  failureLabel,
   loading,
   disabled,
   fullWidth,
@@ -43,21 +52,44 @@ export function AppButton({
   className,
   'aria-label': ariaLabel,
 }: AppButtonProps) {
+  const isBusy = status === 'pending' || status === 'working';
+  const resolvedLoading = Boolean(loading) || isBusy;
+  const resolvedDisabled = Boolean(disabled) || status === 'disabled' || isBusy;
+
+  const resolvedLeftSection =
+    status === 'success' ? (
+      <BaseIcon name="check" size={16} />
+    ) : status === 'failure' ? (
+      <BaseIcon name="alertCircle" size={16} />
+    ) : (
+      leftSection
+    );
+
+  const resolvedChildren =
+    isBusy && workingLabel !== undefined
+      ? workingLabel
+      : status === 'success' && successLabel !== undefined
+        ? successLabel
+        : status === 'failure' && failureLabel !== undefined
+          ? failureLabel
+          : children;
+
   return (
     <BaseButton
       type={type}
       variant="unstyled"
       {...(size !== undefined ? { size } : {})}
-      {...(loading !== undefined ? { loading } : {})}
-      {...(disabled !== undefined ? { disabled } : {})}
+      {...(status !== undefined ? { 'data-status': status } : {})}
+      loading={resolvedLoading}
+      disabled={resolvedDisabled}
       {...(fullWidth !== undefined ? { fullWidth } : {})}
-      {...(leftSection !== undefined ? { leftSection } : {})}
+      {...(resolvedLeftSection !== undefined ? { leftSection: resolvedLeftSection } : {})}
       {...(rightSection !== undefined ? { rightSection } : {})}
       {...(onClick !== undefined ? { onClick } : {})}
       {...(ariaLabel !== undefined ? { 'aria-label': ariaLabel } : {})}
       className={joinClasses(classes['button'], VARIANT_CLASS_MAP[variant], className)}
     >
-      {children}
+      {resolvedChildren}
     </BaseButton>
   );
 }

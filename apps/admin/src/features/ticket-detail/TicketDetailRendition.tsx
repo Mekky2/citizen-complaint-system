@@ -1,18 +1,25 @@
 'use client';
 
 import {
+  type AppAbility,
   adminPaths,
   type CategoryKey,
   formatDateTime,
   formatSeverity,
   formatStaffRole,
   formatTicketStatus,
+  getCategoryLabel,
   getDepartmentLabel,
   getGoogleMapsUrl,
+  type InteractiveStatus,
   type MaintenanceTeam,
+  type OperationalState,
   type SeverityLevel,
   type TeamId,
   type TicketDetail,
+  type TicketId,
+  TicketIdSchema,
+  type TicketSummary,
   type UserProfile,
 } from '@ccs/core';
 import {
@@ -20,11 +27,15 @@ import {
   AppButton,
   AppCard,
   AppCopyButton,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppIcon,
   AppOperatorCard,
   AppPageHeader,
+  AppSelect,
   AppStatusPill,
+  AppSystemStateBanner,
   AppText,
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
@@ -37,20 +48,28 @@ import classes from './TicketDetail.module.css';
 import { TicketMediaGalleryComponent } from './TicketMediaGalleryComponent';
 
 export interface TicketDetailRenditionProps {
+  readonly ability: AppAbility;
   readonly profile: UserProfile;
   readonly isOnline: boolean;
   readonly signingOut: boolean;
   readonly onSignOut: () => void;
   readonly ticket: TicketDetail | undefined;
+  readonly queueTickets: ReadonlyArray<TicketSummary>;
+  readonly onSelectTicket: (ticketId: TicketId) => void;
   readonly teams: ReadonlyArray<MaintenanceTeam>;
   readonly signedUrls: Readonly<Record<string, string>>;
   readonly loading: boolean;
+  readonly operationalState: OperationalState;
+  readonly refreshStatus: InteractiveStatus;
   readonly loadError: string | undefined;
+  readonly loadErrorDetails: AppDevErrorDetails | null;
   readonly onRetryLoad: () => void;
   readonly overrideCategory: CategoryKey | '';
   readonly overrideSeverity: SeverityLevel;
   readonly overrideNote: string;
   readonly overrideError: string | undefined;
+  readonly overrideErrorDetails: AppDevErrorDetails | null;
+  readonly overrideStatus: InteractiveStatus;
   readonly savingOverride: boolean;
   readonly onOverrideCategoryChange: (category: CategoryKey) => void;
   readonly onOverrideSeverityChange: (severity: SeverityLevel) => void;
@@ -59,6 +78,15 @@ export interface TicketDetailRenditionProps {
   readonly selectedTeamId: TeamId | '';
   readonly onSelectedTeamChange: (teamId: TeamId) => void;
   readonly actionError: string | undefined;
+  readonly actionErrorDetails: AppDevErrorDetails | null;
+  readonly dismissModalError: string | undefined;
+  readonly confirmProofModalError: string | undefined;
+  readonly rejectProofModalError: string | undefined;
+  readonly approveStatus: InteractiveStatus;
+  readonly dismissStatus: InteractiveStatus;
+  readonly assignStatus: InteractiveStatus;
+  readonly confirmStatus: InteractiveStatus;
+  readonly rejectStatus: InteractiveStatus;
   readonly actionBusy: boolean;
   readonly dismissModalOpen: boolean;
   readonly onOpenDismissModal: () => void;
@@ -80,20 +108,28 @@ export interface TicketDetailRenditionProps {
 }
 
 export function TicketDetailRendition({
+  ability,
   profile,
   isOnline,
   signingOut,
   onSignOut,
   ticket,
+  queueTickets,
+  onSelectTicket,
   teams,
   signedUrls,
   loading,
+  operationalState,
+  refreshStatus,
   loadError,
+  loadErrorDetails,
   onRetryLoad,
   overrideCategory,
   overrideSeverity,
   overrideNote,
   overrideError,
+  overrideErrorDetails,
+  overrideStatus,
   savingOverride,
   onOverrideCategoryChange,
   onOverrideSeverityChange,
@@ -102,6 +138,15 @@ export function TicketDetailRendition({
   selectedTeamId,
   onSelectedTeamChange,
   actionError,
+  actionErrorDetails,
+  dismissModalError,
+  confirmProofModalError,
+  rejectProofModalError,
+  approveStatus,
+  dismissStatus,
+  assignStatus,
+  confirmStatus,
+  rejectStatus,
   actionBusy,
   dismissModalOpen,
   onOpenDismissModal,
@@ -132,6 +177,16 @@ export function TicketDetailRendition({
         .find((entry) => entry.actor_id !== 'system' && entry.to_status !== 'Received')
     : undefined;
 
+  const canSwitchTickets = ability.can('read', 'DepartmentQueue');
+  const switcherItems: ReadonlyArray<TicketSummary> =
+    ticket !== undefined && !queueTickets.some((item) => item.ticket_id === ticket.ticket_id)
+      ? [ticket, ...queueTickets]
+      : queueTickets;
+  const switcherOptions = switcherItems.map((item) => ({
+    value: item.ticket_id,
+    label: `#${item.ticket_id} — ${item.category ? getCategoryLabel(item.category, 'en') : 'Unclassified'} (${formatTicketStatus(item.status, 'en')})`,
+  }));
+
   return (
     <AdminShell profile={profile} isOnline={isOnline} onSignOut={onSignOut} signingOut={signingOut}>
       <div className={classes['stack']}>
@@ -144,10 +199,31 @@ export function TicketDetailRendition({
           }
           icon="fileText"
           breadcrumb={
-            <Link href={adminPaths.queue()} className={classes['backLink']}>
-              <AppIcon name="arrowLeft" size={14} />
-              <span>Back to Department Queue</span>
-            </Link>
+            <div className={classes['breadcrumbBar']}>
+              <Link href={adminPaths.queue()} className={classes['backLink']}>
+                <AppIcon name="arrowLeft" size={14} />
+                <span>Back to Department Queue</span>
+              </Link>
+              {canSwitchTickets && switcherOptions.length > 0 ? (
+                <div className={classes['ticketSwitcher']}>
+                  <AppSelect
+                    aria-label="Switch ticket in department queue"
+                    placeholder="Jump to ticket..."
+                    searchable
+                    data={switcherOptions}
+                    value={ticket?.ticket_id ?? null}
+                    onChange={(value) => {
+                      if (value !== null && value !== ticket?.ticket_id) {
+                        const parsed = TicketIdSchema.safeParse(value);
+                        if (parsed.success) {
+                          onSelectTicket(parsed.data);
+                        }
+                      }
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
           }
           actions={
             ticket ? (
@@ -167,8 +243,9 @@ export function TicketDetailRendition({
                 <AppButton
                   variant="ghost"
                   size="sm"
+                  status={refreshStatus}
+                  workingLabel="Refreshing..."
                   onClick={onRetryLoad}
-                  loading={loading}
                   leftSection={<AppIcon name="refresh" size={14} />}
                 >
                   Refresh
@@ -178,16 +255,40 @@ export function TicketDetailRendition({
           }
         />
 
-        {loadError !== undefined ? (
-          <AppErrorBanner
-            tone="danger"
-            title="Could not load ticket details"
-            message={loadError}
-            retryLabel="Retry"
-            onRetry={onRetryLoad}
+        {operationalState !== 'idle' ? (
+          <AppSystemStateBanner
+            state={operationalState}
+            title={
+              operationalState === 'failure'
+                ? loadError !== undefined
+                  ? 'Could not load ticket details'
+                  : 'Ticket operation failed'
+                : operationalState === 'bootstrapping'
+                  ? 'Loading ticket dossier'
+                  : operationalState === 'working'
+                    ? 'Applying ticket update'
+                    : 'Refreshing ticket dossier'
+            }
+            message={
+              operationalState === 'failure'
+                ? (loadError ?? actionError ?? overrideError)
+                : operationalState === 'bootstrapping'
+                  ? 'Fetching complaint dossier, attachments, and audit history...'
+                  : operationalState === 'working'
+                    ? 'Submitting reviewer decision to backend API...'
+                    : 'Syncing latest ticket state and audit log...'
+            }
+            retryLabel={
+              operationalState === 'failure' && loadError !== undefined ? 'Retry' : undefined
+            }
+            onRetry={
+              operationalState === 'failure' && loadError !== undefined ? onRetryLoad : undefined
+            }
             retrying={loading}
           />
         ) : null}
+
+        {loadError !== undefined ? <AppDevErrorDebugger error={loadErrorDetails} /> : null}
 
         {loading && ticket === undefined ? (
           <AppCard title="Loading Ticket Dossier" icon="clock">
@@ -268,11 +369,21 @@ export function TicketDetailRendition({
               </AppCard>
 
               <TicketActionsComponent
+                ability={ability}
                 ticket={ticket}
                 teams={teams}
                 selectedTeamId={selectedTeamId}
                 onSelectedTeamChange={onSelectedTeamChange}
                 actionError={actionError}
+                actionErrorDetails={actionErrorDetails}
+                dismissModalError={dismissModalError}
+                confirmProofModalError={confirmProofModalError}
+                rejectProofModalError={rejectProofModalError}
+                approveStatus={approveStatus}
+                dismissStatus={dismissStatus}
+                assignStatus={assignStatus}
+                confirmStatus={confirmStatus}
+                rejectStatus={rejectStatus}
                 busy={actionBusy}
                 dismissModalOpen={dismissModalOpen}
                 onOpenDismissModal={onOpenDismissModal}
@@ -313,11 +424,14 @@ export function TicketDetailRendition({
 
             <div className={`ccs-sticky-rail ${classes['secondaryColumn']}`}>
               <AiRecommendationsCardComponent
+                ability={ability}
                 ticket={ticket}
                 overrideCategory={overrideCategory}
                 overrideSeverity={overrideSeverity}
                 overrideNote={overrideNote}
                 overrideError={overrideError}
+                overrideErrorDetails={overrideErrorDetails}
+                overrideStatus={overrideStatus}
                 savingOverride={savingOverride}
                 onCategoryChange={onOverrideCategoryChange}
                 onSeverityChange={onOverrideSeverityChange}

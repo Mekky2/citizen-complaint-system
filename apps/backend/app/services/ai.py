@@ -240,13 +240,14 @@ def process_ai_recommendation_callback(db: Session, payload: AiRecommendationCal
         run.status = AiRunStatus.failed
         run.error_message = payload.error_message
         ticket = get_ticket(db, run.ticket_id)
-        transition_ticket_status(
-            db,
-            ticket,
-            to_status=TicketStatus.submitted,
-            changed_by=None,
-            reason=f"AI run failed: {payload.error_message}",
-        )
+        if ticket.status != TicketStatus.submitted:
+            transition_ticket_status(
+                db,
+                ticket,
+                to_status=TicketStatus.submitted,
+                changed_by=None,
+                reason=f"AI run failed: {payload.error_message}",
+            )
         db.commit()
         db.refresh(run)
         return run

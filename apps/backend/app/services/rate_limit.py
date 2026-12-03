@@ -14,6 +14,8 @@ import threading
 import time
 from collections import deque
 
+from app.domain.types import ConcurrencyGateSnapshotDict, RateLimiterSnapshotDict
+
 
 class SlidingWindowLimiter:
     def __init__(
@@ -58,7 +60,7 @@ class SlidingWindowLimiter:
         for key in stale:
             self._hits.pop(key, None)
 
-    def snapshot(self) -> dict[str, int]:
+    def snapshot(self) -> RateLimiterSnapshotDict:
         with self._lock:
             return {"tracked_clients": len(self._hits), "rejected": self.rejected}
 
@@ -85,7 +87,7 @@ class ConcurrencyGate:
         except ValueError:  # released more often than acquired; never crash a request
             pass
 
-    def snapshot(self) -> dict[str, int]:
+    def snapshot(self) -> ConcurrencyGateSnapshotDict:
         with self._lock:
             return {
                 "max_concurrent": self.max_concurrent,

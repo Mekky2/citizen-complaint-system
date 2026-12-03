@@ -3,7 +3,7 @@
 import { type AccessToken, AccessTokenSchema, type AppError, type UserProfile } from '@ccs/core';
 import { Cause, Effect, Exit } from 'effect';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { formatAppErrorMessage } from '../shared/ticketPresentation';
+import { extractCauseError, extractCauseErrorMessage } from '../shared/ticketPresentation';
 import { fetchStaffProfileEffect, getStaffSupabaseClient } from './staffClient';
 
 export type StaffSessionCondition =
@@ -14,19 +14,11 @@ export type StaffSessionCondition =
       readonly accessToken: AccessToken;
       readonly profile: UserProfile;
     }
-  | { readonly status: 'error'; readonly message: string };
-
-function extractErrorMessage(cause: Cause.Cause<AppError>): string {
-  const err = Cause.findError(cause);
-  if (err._tag === 'Success') {
-    return formatAppErrorMessage(err.success);
-  }
-  const squashed = Cause.squash(cause);
-  if (squashed instanceof Error) {
-    return squashed.message;
-  }
-  return 'Failed to verify staff session.';
-}
+  | {
+      readonly status: 'error';
+      readonly message: string;
+      readonly error?: AppError | Error | undefined;
+    };
 
 /**
  * External read-only Condition (`/states`) observing Supabase Auth session
@@ -94,7 +86,8 @@ export function useStaffSessionCondition(): StaffSessionCondition & {
             }
             setCondition({
               status: 'error',
-              message: extractErrorMessage(cause),
+              message: extractCauseErrorMessage(cause, 'Failed to verify staff session.'),
+              error: extractCauseError(cause),
             });
           },
         });

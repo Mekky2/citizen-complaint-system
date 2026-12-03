@@ -204,6 +204,14 @@ export interface PortalCopy {
   readonly profileCitizenRole: string;
   readonly profileReadOnlyNote: string;
   readonly notProvided: string;
+
+  // System states & App Router pages
+  readonly loadingData: string;
+  readonly refreshingData: string;
+  readonly notFoundTitle: string;
+  readonly notFoundBody: string;
+  readonly routeErrorTitle: string;
+  readonly backToHome: string;
 }
 
 const AR_COPY: PortalCopy = {
@@ -401,6 +409,14 @@ const AR_COPY: PortalCopy = {
   profileReadOnlyNote:
     'بيانات الحساب للعرض فقط. يمكنك استخدام خدمة تقديم ومتابعة البلاغات في أي وقت.',
   notProvided: '—',
+
+  loadingData: 'جارٍ تحميل البيانات...',
+  refreshingData: 'جارٍ تحديث البيانات...',
+  notFoundTitle: 'الصفحة غير موجودة',
+  notFoundBody:
+    'الرابط المطلوب غير متاح أو تم نقله. يمكنك العودة إلى الصفحة الرئيسية أو متابعة شكوى برقم التذكرة.',
+  routeErrorTitle: 'حدث خطأ أثناء عرض الصفحة',
+  backToHome: 'العودة إلى الرئيسية',
 };
 
 const EN_COPY: PortalCopy = {
@@ -602,6 +618,14 @@ const EN_COPY: PortalCopy = {
   profileCitizenRole: 'Citizen',
   profileReadOnlyNote: 'Account fields are read-only in this portal.',
   notProvided: '—',
+
+  loadingData: 'Loading data...',
+  refreshingData: 'Refreshing data...',
+  notFoundTitle: 'Page not found',
+  notFoundBody:
+    'The requested page could not be found. Return to the home page or track a complaint by Ticket ID.',
+  routeErrorTitle: 'Something went wrong',
+  backToHome: 'Back to Home',
 };
 
 const COPY_BY_LOCALE: Readonly<Record<Locale, PortalCopy>> = {

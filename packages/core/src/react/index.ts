@@ -7,7 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { TextDirection } from '../types';
+import type { OperationalState, TextDirection } from '../types';
 
 // ---------------------------------------------------------------------------
 // States: consumer-owned, finite, cancellable on teardown (`/states`)
@@ -30,10 +30,32 @@ export interface UseAsyncStateReturn<A, E> {
   readonly error: E | Error | undefined;
   readonly isIdle: boolean;
   readonly isLoading: boolean;
+  readonly isBootstrapping: boolean;
+  readonly isRefreshing: boolean;
   readonly isSuccess: boolean;
   readonly isError: boolean;
+  readonly operationalState: OperationalState;
   readonly refresh: () => void;
   readonly cancel: () => void;
+}
+
+interface AsyncSnapshot<A, E> {
+  readonly state: AsyncState<A, E>;
+  readonly data: A | undefined;
+  readonly hasData: boolean;
+}
+
+function resolveOperationalState<A, E>(snapshot: AsyncSnapshot<A, E>): OperationalState {
+  switch (snapshot.state.status) {
+    case 'idle':
+      return 'idle';
+    case 'loading':
+      return snapshot.hasData ? 'pending' : 'bootstrapping';
+    case 'success':
+      return 'success';
+    case 'error':
+      return 'failure';
+  }
 }
 
 function extractFailureError<E>(cause: Cause.Cause<E>): E | Error {
@@ -52,6 +74,9 @@ function extractFailureError<E>(cause: Cause.Cause<E>): E | Error {
  * Consumer-owned read State backed by an Effect computation.
  * Automatically interrupts any in-flight Effect fiber on dependency change,
  * manual `refresh`/`cancel`, or component unmount.
+ *
+ * Preserves previously loaded `data` during `refresh()` so views can distinguish
+ * initial `bootstrapping` (no data yet) from non-destructive `pending` refreshes.
  */
 export function useAsyncState<A, E>(
   makeEffect: () => Effect.Effect<A, E, never>,
@@ -59,8 +84,10 @@ export function useAsyncState<A, E>(
   options: UseAsyncStateOptions = {},
 ): UseAsyncStateReturn<A, E> {
   const enabled = options.enabled ?? true;
-  const [state, setState] = useState<AsyncState<A, E>>(() =>
-    enabled ? { status: 'loading' } : { status: 'idle' },
+  const [snapshot, setSnapshot] = useState<AsyncSnapshot<A, E>>(() =>
+    enabled
+      ? { state: { status: 'loading' }, data: undefined, hasData: false }
+      : { state: { status: 'idle' }, data: undefined, hasData: false },
   );
   const [nonce, setNonce] = useState(0);
   const interruptRef = useRef<((interruptor?: number) => void) | null>(null);
@@ -80,12 +107,16 @@ export function useAsyncState<A, E>(
   useEffect(() => {
     if (!enabled) {
       cancel();
-      setState({ status: 'idle' });
+      setSnapshot({ state: { status: 'idle' }, data: undefined, hasData: false });
       return;
     }
 
     let disposed = false;
-    setState({ status: 'loading' });
+    setSnapshot((prev) => ({
+      state: { status: 'loading' },
+      data: prev.data,
+      hasData: prev.hasData,
+    }));
 
     const interrupt = Effect.runCallback(makeEffectRef.current(), {
       onExit: (exit) => {
@@ -94,13 +125,22 @@ export function useAsyncState<A, E>(
         }
         Exit.match(exit, {
           onSuccess: (data) => {
-            setState({ status: 'success', data });
+            setSnapshot({
+              state: { status: 'success', data },
+              data,
+              hasData: true,
+            });
           },
           onFailure: (cause) => {
             if (Cause.hasInterruptsOnly(cause)) {
               return;
             }
-            setState({ status: 'error', error: extractFailureError(cause) });
+            const error = extractFailureError(cause);
+            setSnapshot((prev) => ({
+              state: { status: 'error', error },
+              data: prev.data,
+              hasData: prev.hasData,
+            }));
           },
         });
       },
@@ -117,15 +157,21 @@ export function useAsyncState<A, E>(
     };
   }, [enabled, nonce, cancel, ...deps]);
 
+  const isLoading = snapshot.state.status === 'loading';
+  const operationalState = resolveOperationalState(snapshot);
+
   return {
-    state,
-    status: state.status,
-    data: state.status === 'success' ? state.data : undefined,
-    error: state.status === 'error' ? state.error : undefined,
-    isIdle: state.status === 'idle',
-    isLoading: state.status === 'loading',
-    isSuccess: state.status === 'success',
-    isError: state.status === 'error',
+    state: snapshot.state,
+    status: snapshot.state.status,
+    data: snapshot.data,
+    error: snapshot.state.status === 'error' ? snapshot.state.error : undefined,
+    isIdle: snapshot.state.status === 'idle',
+    isLoading,
+    isBootstrapping: isLoading && !snapshot.hasData,
+    isRefreshing: isLoading && snapshot.hasData,
+    isSuccess: snapshot.state.status === 'success',
+    isError: snapshot.state.status === 'error',
+    operationalState,
     refresh,
     cancel,
   };

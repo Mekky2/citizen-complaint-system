@@ -1,6 +1,14 @@
 'use client';
 
-import { type AttachmentInput, adminPaths, CompleteTaskSchema, type TicketId } from '@ccs/core';
+import {
+  type AttachmentInput,
+  adminPaths,
+  CompleteTaskSchema,
+  defineStaffAbility,
+  type InteractiveStatus,
+  type OperationalState,
+  type TicketId,
+} from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import type { AppFileRejection, AppFileWithPath } from '@ccs/ui/adaptive';
 import { Effect } from 'effect';
@@ -15,9 +23,12 @@ import {
 import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
 import {
+  extractCauseError,
   extractCauseErrorMessage,
   formatAppErrorMessage,
   SEVERITY_SORT_ORDER,
+  toDevErrorDetails,
+  toRefreshInteractiveStatus,
 } from '../../shared/ticketPresentation';
 import { MaintenanceTasksRendition, type TaskDraftState } from './MaintenanceTasksRendition';
 
@@ -35,8 +46,12 @@ export function MaintenanceTasksView() {
   const session = useStaffSessionCondition();
   const network = useNetworkCondition();
 
-  const isMaintenanceSession =
-    session.status === 'authenticated' && session.profile.role === 'maintenance';
+  const ability = useMemo(
+    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
+    [session],
+  );
+  const canAccessMaintenance =
+    ability.can('read', 'MaintenanceTask') && ability.can('complete', 'MaintenanceTask');
   const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const tasksState = useAsyncState(
@@ -47,7 +62,7 @@ export function MaintenanceTasksView() {
       return fetchMaintenanceTasksEffect(accessToken);
     },
     [accessToken],
-    { enabled: isMaintenanceSession && accessToken !== undefined },
+    { enabled: canAccessMaintenance && accessToken !== undefined },
   );
 
   const [drafts, setDrafts] = useState<Readonly<Record<string, TaskDraftState>>>({});
@@ -120,6 +135,7 @@ export function MaintenanceTasksView() {
           [ticketId]: {
             ...getOrEmptyDraft(prev, ticketId),
             uploadError: 'Maximum of 5 proof photos allowed per submission.',
+            uploadErrorDetails: null,
           },
         }));
         return;
@@ -130,6 +146,7 @@ export function MaintenanceTasksView() {
         [ticketId]: {
           ...getOrEmptyDraft(prev, ticketId),
           uploadError: undefined,
+          uploadErrorDetails: undefined,
         },
       }));
       setActiveUploadTicketId(ticketId);
@@ -149,17 +166,21 @@ export function MaintenanceTasksView() {
                 ...existing,
                 attachments: [...existing.attachments, ...uploaded],
                 uploadError: undefined,
+                uploadErrorDetails: undefined,
                 submitError: undefined,
+                submitErrorDetails: undefined,
               },
             };
           });
         } else {
           const message = extractCauseErrorMessage(exit.cause, 'Proof upload failed.');
+          const details = toDevErrorDetails(extractCauseError(exit.cause));
           setDrafts((prev) => ({
             ...prev,
             [ticketId]: {
               ...getOrEmptyDraft(prev, ticketId),
               uploadError: message,
+              uploadErrorDetails: details,
             },
           }));
         }
@@ -177,6 +198,7 @@ export function MaintenanceTasksView() {
       [ticketId]: {
         ...getOrEmptyDraft(prev, ticketId),
         uploadError: firstMessage,
+        uploadErrorDetails: { code: 'FILE_REJECTED', message: firstMessage },
       },
     }));
   }, []);
@@ -189,6 +211,8 @@ export function MaintenanceTasksView() {
         [ticketId]: {
           ...existing,
           attachments: existing.attachments.filter((item) => item.object_key !== objectKey),
+          uploadError: undefined,
+          uploadErrorDetails: undefined,
         },
       };
     });
@@ -201,6 +225,7 @@ export function MaintenanceTasksView() {
         ...getOrEmptyDraft(prev, ticketId),
         report,
         submitError: undefined,
+        submitErrorDetails: undefined,
       },
     }));
   }, []);
@@ -221,6 +246,7 @@ export function MaintenanceTasksView() {
           [ticketId]: {
             ...getOrEmptyDraft(prev, ticketId),
             submitError: message,
+            submitErrorDetails: { code: 'VALIDATION_ERROR', message },
           },
         }));
         return;
@@ -232,6 +258,7 @@ export function MaintenanceTasksView() {
         [ticketId]: {
           ...getOrEmptyDraft(prev, ticketId),
           submitError: undefined,
+          submitErrorDetails: undefined,
         },
       }));
 
@@ -255,11 +282,13 @@ export function MaintenanceTasksView() {
             tasksState.refresh();
           } else {
             const message = extractCauseErrorMessage(exit.cause, 'Failed to mark task completed.');
+            const details = toDevErrorDetails(extractCauseError(exit.cause));
             setDrafts((prev) => ({
               ...prev,
               [ticketId]: {
                 ...getOrEmptyDraft(prev, ticketId),
                 submitError: message,
+                submitErrorDetails: details,
               },
             }));
           }
@@ -276,19 +305,41 @@ export function MaintenanceTasksView() {
   }
   if (session.status === 'error') {
     return (
-      <StaffGateRendition mode="error" message={session.message} onRetry={session.reloadSession} />
+      <StaffGateRendition
+        mode="error"
+        message={session.message}
+        errorDetails={toDevErrorDetails(session.error)}
+        onRetry={session.reloadSession}
+      />
     );
   }
-  if (session.profile.role !== 'maintenance') {
+  if (!canAccessMaintenance) {
+    const canReadQueue = ability.can('read', 'DepartmentQueue');
     return (
       <StaffGateRendition
         mode="forbidden"
         message="Maintenance Tasks is scoped to Maintenance Crew accounts assigned to a field team."
-        fallbackHref={adminPaths.queue()}
-        fallbackLabel="Return to Department Queue"
+        fallbackHref={canReadQueue ? adminPaths.queue() : adminPaths.login()}
+        fallbackLabel={canReadQueue ? 'Return to Department Queue' : 'Go to Staff Sign In'}
       />
     );
   }
+
+  const rawLoadError = tasksState.isError ? tasksState.error : undefined;
+  const loadError = rawLoadError !== undefined ? formatAppErrorMessage(rawLoadError) : undefined;
+  const operationalState: OperationalState = tasksState.isBootstrapping
+    ? 'bootstrapping'
+    : activeUploadTicketId !== null || activeSubmitTicketId !== null
+      ? 'working'
+      : tasksState.isRefreshing
+        ? 'pending'
+        : loadError !== undefined
+          ? 'failure'
+          : 'idle';
+  const refreshStatus: InteractiveStatus = toRefreshInteractiveStatus(
+    tasksState.isLoading,
+    tasksState.isError,
+  );
 
   return (
     <MaintenanceTasksRendition
@@ -299,12 +350,12 @@ export function MaintenanceTasksView() {
       tasks={sortedTasks}
       selectedTask={selectedTask}
       onSelectTask={setSelectedTicketId}
-      loading={tasksState.isLoading}
-      loadError={
-        tasksState.isError && tasksState.error !== undefined
-          ? formatAppErrorMessage(tasksState.error)
-          : undefined
-      }
+      loading={tasksState.isBootstrapping}
+      refreshing={tasksState.isRefreshing}
+      operationalState={operationalState}
+      refreshStatus={refreshStatus}
+      loadError={loadError}
+      loadErrorDetails={toDevErrorDetails(rawLoadError)}
       onRefresh={tasksState.refresh}
       drafts={drafts}
       activeUploadTicketId={activeUploadTicketId}

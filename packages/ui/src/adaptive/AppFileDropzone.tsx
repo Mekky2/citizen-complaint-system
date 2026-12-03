@@ -15,6 +15,7 @@ import {
 } from '../base';
 import classes from './AppFileDropzone.module.css';
 import { joinClasses } from './classNames';
+import type { UiInteractiveStatus } from './states';
 
 export type AppFileWithPath = BaseFileWithPath;
 export type AppFileRejection = BaseFileRejection;
@@ -30,6 +31,7 @@ export interface AppFileDropzoneProps {
   maxSize?: number | undefined;
   maxFiles?: number | undefined;
   multiple?: boolean | undefined;
+  status?: UiInteractiveStatus | undefined;
   loading?: boolean | undefined;
   disabled?: boolean | undefined;
   error?: ReactNode | undefined;
@@ -47,11 +49,15 @@ export function AppFileDropzone({
   maxSize,
   maxFiles,
   multiple = false,
+  status,
   loading = false,
   disabled = false,
   error,
   className,
 }: AppFileDropzoneProps) {
+  const isBusy = loading || status === 'pending' || status === 'working';
+  const isDisabled = disabled || status === 'disabled' || isBusy;
+
   return (
     <div className={className}>
       <BaseDropzone
@@ -60,9 +66,10 @@ export function AppFileDropzone({
         accept={accept}
         {...(maxSize !== undefined ? { maxSize } : {})}
         {...(maxFiles !== undefined ? { maxFiles } : {})}
+        {...(status !== undefined ? { 'data-status': status } : {})}
         multiple={multiple}
-        loading={loading}
-        disabled={disabled}
+        loading={isBusy}
+        disabled={isDisabled}
         className={joinClasses(classes['dropzone'])}
       >
         <div className={classes['inner']}>
@@ -87,9 +94,19 @@ export function AppFileDropzone({
             ) : null}
           </BaseDropzoneReject>
           <BaseDropzoneIdle>
-            <span className={classes['iconIdle']}>
-              <BaseIcon name="fileImage" size={28} />
-            </span>
+            {status === 'success' ? (
+              <span className={classes['iconAccept']}>
+                <BaseIcon name="checkCircle" size={28} />
+              </span>
+            ) : status === 'failure' ? (
+              <span className={classes['iconReject']}>
+                <BaseIcon name="alertCircle" size={28} />
+              </span>
+            ) : (
+              <span className={classes['iconIdle']}>
+                <BaseIcon name="fileImage" size={28} />
+              </span>
+            )}
           </BaseDropzoneIdle>
 
           <BaseText size="sm" className={classes['title']}>

@@ -4,7 +4,9 @@ import {
   type AttachmentInput,
   formatSeverity,
   formatTicketStatus,
+  type InteractiveStatus,
   type MaintenanceTask,
+  type OperationalState,
   type TicketId,
   type UserProfile,
 } from '@ccs/core';
@@ -14,13 +16,15 @@ import {
   AppCard,
   AppDataTable,
   type AppDataTableColumn,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppEmptyState,
-  AppErrorBanner,
   type AppFileRejection,
   type AppFileWithPath,
   AppIcon,
   AppPageHeader,
   AppStatusPill,
+  AppSystemStateBanner,
   AppText,
 } from '@ccs/ui/adaptive';
 import { useMemo } from 'react';
@@ -33,7 +37,9 @@ export interface TaskDraftState {
   readonly attachments: ReadonlyArray<AttachmentInput>;
   readonly report: string;
   readonly uploadError?: string | undefined;
+  readonly uploadErrorDetails?: AppDevErrorDetails | null | undefined;
   readonly submitError?: string | undefined;
+  readonly submitErrorDetails?: AppDevErrorDetails | null | undefined;
 }
 
 export interface MaintenanceTasksRenditionProps {
@@ -45,7 +51,11 @@ export interface MaintenanceTasksRenditionProps {
   readonly selectedTask: MaintenanceTask | undefined;
   readonly onSelectTask: (ticketId: TicketId) => void;
   readonly loading: boolean;
+  readonly refreshing: boolean;
+  readonly operationalState: OperationalState;
+  readonly refreshStatus: InteractiveStatus;
   readonly loadError: string | undefined;
+  readonly loadErrorDetails: AppDevErrorDetails | null;
   readonly onRefresh: () => void;
   readonly drafts: Readonly<Record<string, TaskDraftState>>;
   readonly activeUploadTicketId: TicketId | null;
@@ -66,7 +76,11 @@ export function MaintenanceTasksRendition({
   selectedTask,
   onSelectTask,
   loading,
+  refreshing,
+  operationalState,
+  refreshStatus,
   loadError,
+  loadErrorDetails,
   onRefresh,
   drafts,
   activeUploadTicketId,
@@ -164,11 +178,12 @@ export function MaintenanceTasksRendition({
         <AppPageHeader
           title="Maintenance Crew Tasks"
           subtitle="Field assignments scoped to your maintenance team. Upload proof photos or a completion report before submitting for administrative verification."
-          icon="wrench"
+          icon="hardHat"
           actions={
             <AppButton
               variant="secondary"
-              loading={loading}
+              status={refreshStatus}
+              workingLabel="Refreshing..."
               onClick={onRefresh}
               leftSection={<AppIcon name="refresh" size={16} />}
             >
@@ -177,16 +192,34 @@ export function MaintenanceTasksRendition({
           }
         />
 
-        {loadError !== undefined ? (
-          <AppErrorBanner
-            tone="danger"
-            title="Failed to load maintenance tasks"
-            message={loadError}
-            retryLabel="Retry"
-            onRetry={onRefresh}
-            retrying={loading}
+        {operationalState !== 'idle' ? (
+          <AppSystemStateBanner
+            state={operationalState}
+            title={
+              operationalState === 'failure'
+                ? 'Failed to load maintenance tasks'
+                : operationalState === 'bootstrapping'
+                  ? 'Loading assigned tasks'
+                  : operationalState === 'working'
+                    ? 'Submitting field proof'
+                    : 'Refreshing maintenance tasks'
+            }
+            message={
+              operationalState === 'failure'
+                ? loadError
+                : operationalState === 'bootstrapping'
+                  ? 'Fetching tasks assigned to your maintenance team...'
+                  : operationalState === 'working'
+                    ? 'Uploading proof media or submitting task completion...'
+                    : 'Syncing latest team task assignments in place...'
+            }
+            retryLabel={operationalState === 'failure' ? 'Retry' : undefined}
+            onRetry={operationalState === 'failure' ? onRefresh : undefined}
+            retrying={refreshing || loading}
           />
         ) : null}
+
+        {loadError !== undefined ? <AppDevErrorDebugger error={loadErrorDetails} /> : null}
 
         {loading && tasks.length === 0 ? <AppText loading skeletonWidth="75%" /> : null}
 
@@ -221,6 +254,7 @@ export function MaintenanceTasksRendition({
                   getRowKey={(task) => task.ticket_id}
                   onRowClick={(task) => onSelectTask(task.ticket_id)}
                   loading={loading}
+                  refreshing={refreshing}
                   minWidth={560}
                   stickyHeader
                   maxBlockSize
@@ -235,7 +269,9 @@ export function MaintenanceTasksRendition({
                   draftAttachments={selectedDraft?.attachments ?? []}
                   draftReport={selectedDraft?.report ?? ''}
                   uploadError={selectedDraft?.uploadError}
+                  uploadErrorDetails={selectedDraft?.uploadErrorDetails}
                   submitError={selectedDraft?.submitError}
+                  submitErrorDetails={selectedDraft?.submitErrorDetails}
                   uploading={activeUploadTicketId === selectedTask.ticket_id}
                   submitting={activeSubmitTicketId === selectedTask.ticket_id}
                   onDropFiles={onDropFiles}

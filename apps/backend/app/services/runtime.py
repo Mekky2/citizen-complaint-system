@@ -21,6 +21,13 @@ from app.agents.complaint_agent.conversation import (
 from app.agents.orchestrator.rag_adapter import KnowledgeBaseRetriever
 from app.agents.rag_agent.agent import RAGAgent
 from app.core.config import Settings, get_settings
+from app.domain.types import (
+    AdminStatusReportDict,
+    ChatTurnPayloadDict,
+    IngestStatsDict,
+    ReadinessReportDict,
+    SourceDict,
+)
 from app.knowledge_base.embeddings import HashingEmbeddingProvider, build_embedding_provider
 from app.knowledge_base.store import InMemoryKnowledgeBase
 from app.services.answer_cache import AnswerCache
@@ -85,7 +92,7 @@ class Runtime:
         self.request_gate = ConcurrencyGate(max_concurrent=settings.api_max_concurrent_requests)
         self._retriever: KnowledgeBaseRetriever | None = None
 
-    def _load_knowledge(self, directory: str) -> dict[str, int]:
+    def _load_knowledge(self, directory: str) -> IngestStatsDict:
         path = Path(directory)
         if not path.is_absolute():
             # backend/data/knowledge regardless of the current working directory
@@ -93,7 +100,7 @@ class Runtime:
         if not path.exists():
             logger.warning("knowledge directory not found: %s", path)
             return {"inserted": 0, "updated": 0, "skipped": 0, "documents": 0}
-        return self.knowledge_base.ingest_directory(str(path))
+        return self.knowledge_base.ingest_directory(str(path))  # type: ignore[return-value]
 
     # ------------------------------------------------------------- accessors
     def session(self, session_id: str) -> ComplaintSession:
@@ -115,7 +122,7 @@ class Runtime:
         return self._retriever
 
     # ------------------------------------------------------------- chat flow
-    def chat(self, message: str, session_id: str, user_id: str | None = None) -> dict[str, Any]:
+    def chat(self, message: str, session_id: str, user_id: str | None = None) -> ChatTurnPayloadDict:
         """Run one turn. Synchronous: the API calls it through ``asyncio.to_thread``."""
         existing = current_trace()
         if existing is not None:
@@ -131,7 +138,7 @@ class Runtime:
         finally:
             reset_trace()
 
-    def _chat(self, message: str, session_id: str, *, trace: RequestTrace) -> dict[str, Any]:
+    def _chat(self, message: str, session_id: str, *, trace: RequestTrace) -> ChatTurnPayloadDict:
         rag = self.rag_agent()
         with self.sessions.lock(session_id) as session:
             if session.stage in ACTIVE_COMPLAINT_STAGES:
@@ -141,7 +148,7 @@ class Runtime:
                 return self._complaint_turn(message, session, rag, trace)
             return self._rag_turn(message, session_id, rag, trace)
 
-    def _complaint_turn(self, message, session, rag, trace) -> dict[str, Any]:
+    def _complaint_turn(self, message: str, session: ComplaintSession, rag: RAGAgent, trace: RequestTrace) -> ChatTurnPayloadDict:
         result = handle_message(
             session,
             message,
@@ -192,11 +199,11 @@ class Runtime:
             "request_id": trace.request_id,
         }
 
-    def _rag_turn(self, message, session_id, rag, trace) -> dict[str, Any]:
+    def _rag_turn(self, message: str, session_id: str, rag: RAGAgent, trace: RequestTrace) -> ChatTurnPayloadDict:
         cached = self.answer_cache.get(message)
         if cached is not None:
             trace.cache_hit = True
-            return {
+            return {  # type: ignore[return-value]
                 **cached,
                 "session_id": session_id,
                 "degraded": trace.degraded,
@@ -212,7 +219,7 @@ class Runtime:
                 "tool_calls": 0,
             }
         )
-        payload = {
+        payload: dict[str, Any] = {
             "type": "rag",
             "session_id": session_id,
             "reply_ar": rag_result["answer"],
@@ -229,10 +236,10 @@ class Runtime:
         # Never cache a degraded answer: once the provider recovers we want a fresh one.
         if rag_result.get("found_in_kb") and not trace.degraded:
             self.answer_cache.set(message, payload)
-        return {**payload, "degraded": trace.degraded, "request_id": trace.request_id}
+        return {**payload, "degraded": trace.degraded, "request_id": trace.request_id}  # type: ignore[return-value]
 
     # ------------------------------------------------------------- readiness
-    def readiness(self) -> dict[str, Any]:
+    def readiness(self) -> ReadinessReportDict:
         documents = len(self.knowledge_base.documents)
         chunks = self.knowledge_base.chunk_count
         providers = self.gateway.snapshot()["providers"] if self.gateway else []
@@ -249,7 +256,7 @@ class Runtime:
             "cache": self.answer_cache.snapshot(),
         }
 
-    def admin_status(self) -> dict[str, Any]:
+    def admin_status(self) -> AdminStatusReportDict:
         """Operational snapshot without keys, prompts or complaint text."""
         return {
             "env": self.settings.app_env,
@@ -268,9 +275,9 @@ class Runtime:
         }
 
 
-def _sources(result: dict[str, Any]) -> list[dict[str, Any]]:
+def _sources(result: dict[str, Any]) -> list[SourceDict]:
     return [
-        source.model_dump() if hasattr(source, "model_dump") else dict(source)
+        source.model_dump() if hasattr(source, "model_dump") else dict(source)  # type: ignore[misc]
         for source in result.get("sources", [])
     ]
 

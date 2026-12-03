@@ -1,6 +1,13 @@
 'use client';
 
-import { adminPaths, type SeverityLevel, type VisibleQueueStatus } from '@ccs/core';
+import {
+  adminPaths,
+  defineStaffAbility,
+  type InteractiveStatus,
+  type OperationalState,
+  type SeverityLevel,
+  type VisibleQueueStatus,
+} from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
@@ -11,7 +18,12 @@ import {
 } from '../../lib/staffClient';
 import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
-import { formatAppErrorMessage, sortTicketsBySeverity } from '../../shared/ticketPresentation';
+import {
+  formatAppErrorMessage,
+  sortTicketsBySeverity,
+  toDevErrorDetails,
+  toRefreshInteractiveStatus,
+} from '../../shared/ticketPresentation';
 import { DepartmentQueueRendition } from './DepartmentQueueRendition';
 
 export function DepartmentQueueView() {
@@ -22,8 +34,11 @@ export function DepartmentQueueView() {
   const [statusFilter, setStatusFilter] = useState<VisibleQueueStatus | 'ALL'>('ALL');
   const [severityFilter, setSeverityFilter] = useState<SeverityLevel | 'ALL'>('ALL');
 
-  const isReviewerSession =
-    session.status === 'authenticated' && session.profile.role === 'reviewer';
+  const ability = useMemo(
+    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
+    [session],
+  );
+  const canReadQueue = ability.can('read', 'DepartmentQueue');
   const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const statsState = useAsyncState(
@@ -34,7 +49,7 @@ export function DepartmentQueueView() {
       return fetchQueueStatsEffect(accessToken);
     },
     [accessToken],
-    { enabled: isReviewerSession && accessToken !== undefined },
+    { enabled: canReadQueue && accessToken !== undefined },
   );
 
   const ticketsState = useAsyncState(
@@ -48,7 +63,7 @@ export function DepartmentQueueView() {
       });
     },
     [accessToken, statusFilter, severityFilter],
-    { enabled: isReviewerSession && accessToken !== undefined },
+    { enabled: canReadQueue && accessToken !== undefined },
   );
 
   const signOutMutation = useMutationState(() => signOutStaffEffect());
@@ -77,19 +92,42 @@ export function DepartmentQueueView() {
   }
   if (session.status === 'error') {
     return (
-      <StaffGateRendition mode="error" message={session.message} onRetry={session.reloadSession} />
+      <StaffGateRendition
+        mode="error"
+        message={session.message}
+        errorDetails={toDevErrorDetails(session.error)}
+        onRetry={session.reloadSession}
+      />
     );
   }
-  if (session.profile.role !== 'reviewer') {
+  if (!canReadQueue) {
+    const canReadMaintenance = ability.can('read', 'MaintenanceTask');
     return (
       <StaffGateRendition
         mode="forbidden"
         message="Department Queue is restricted to Department Reviewers. Maintenance crew members work from Maintenance Tasks."
-        fallbackHref={adminPaths.maintenance()}
-        fallbackLabel="Open Maintenance Tasks"
+        fallbackHref={canReadMaintenance ? adminPaths.maintenance() : adminPaths.login()}
+        fallbackLabel={canReadMaintenance ? 'Open Maintenance Tasks' : 'Go to Staff Sign In'}
       />
     );
   }
+
+  const isBootstrapping = ticketsState.isBootstrapping || statsState.isBootstrapping;
+  const isRefreshing = ticketsState.isRefreshing || statsState.isRefreshing;
+  const hasError = ticketsState.isError || statsState.isError;
+  const operationalState: OperationalState = isBootstrapping
+    ? 'bootstrapping'
+    : isRefreshing
+      ? 'pending'
+      : hasError
+        ? 'failure'
+        : 'idle';
+
+  const refreshStatus: InteractiveStatus = toRefreshInteractiveStatus(
+    ticketsState.isLoading || statsState.isLoading,
+    hasError,
+  );
+  const rawCombinedError = ticketsState.error ?? statsState.error;
 
   return (
     <DepartmentQueueRendition
@@ -98,19 +136,23 @@ export function DepartmentQueueView() {
       signingOut={signOutMutation.isLoading}
       onSignOut={handleSignOut}
       stats={statsState.data}
-      statsLoading={statsState.isLoading}
+      statsLoading={statsState.isBootstrapping}
       statsError={
         statsState.isError && statsState.error !== undefined
           ? formatAppErrorMessage(statsState.error)
           : undefined
       }
       tickets={sortedTickets}
-      ticketsLoading={ticketsState.isLoading}
+      ticketsLoading={ticketsState.isBootstrapping}
+      ticketsRefreshing={isRefreshing}
       ticketsError={
         ticketsState.isError && ticketsState.error !== undefined
           ? formatAppErrorMessage(ticketsState.error)
           : undefined
       }
+      combinedErrorDetails={toDevErrorDetails(rawCombinedError)}
+      operationalState={operationalState}
+      refreshStatus={refreshStatus}
       statusFilter={statusFilter}
       severityFilter={severityFilter}
       onStatusChange={setStatusFilter}

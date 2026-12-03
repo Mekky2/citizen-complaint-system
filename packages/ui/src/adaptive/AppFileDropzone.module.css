@@ -14,9 +14,20 @@
   background-color: var(--ccs-surface-brand-soft);
 }
 
-.dropzone[data-reject="true"] {
+.dropzone[data-reject="true"],
+.dropzone[data-status="failure"] {
   border-color: var(--ccs-border-danger);
   background-color: var(--ccs-action-danger-bg);
+}
+
+.dropzone[data-status="success"] {
+  border-color: var(--ccs-status-success-border);
+  background-color: var(--ccs-status-success-bg);
+}
+
+.dropzone[data-status="disabled"] {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .inner {

@@ -4,22 +4,26 @@ import {
   AssignTeamSchema,
   adminPaths,
   type CategoryKey,
+  defineStaffAbility,
+  type OperationalState,
   OverrideTriageSchema,
   RejectProofSchema,
   type SeverityLevel,
   type TeamId,
+  type TicketId,
   TicketIdSchema,
 } from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { Effect } from 'effect';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   approveTicketEffect,
   assignTeamEffect,
   confirmProofEffect,
   dismissTicketEffect,
   fetchDepartmentTeamsEffect,
+  fetchQueueTicketsEffect,
   fetchTicketDetailEffect,
   overrideTriageEffect,
   rejectProofEffect,
@@ -28,7 +32,13 @@ import {
 } from '../../lib/staffClient';
 import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
-import { formatAppErrorMessage } from '../../shared/ticketPresentation';
+import {
+  formatAppErrorMessage,
+  sortTicketsBySeverity,
+  toDevErrorDetails,
+  toMutationInteractiveStatus,
+  toRefreshInteractiveStatus,
+} from '../../shared/ticketPresentation';
 import { TicketDetailRendition } from './TicketDetailRendition';
 
 export interface TicketDetailViewProps {
@@ -43,8 +53,12 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   const parsedId = TicketIdSchema.safeParse(rawTicketId);
   const ticketId = parsedId.success ? parsedId.data : undefined;
 
-  const isReviewerSession =
-    session.status === 'authenticated' && session.profile.role === 'reviewer';
+  const ability = useMemo(
+    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
+    [session],
+  );
+  const canReadTicket = ability.can('read', 'Ticket');
+  const canReadQueue = ability.can('read', 'DepartmentQueue');
   const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const detailState = useAsyncState(
@@ -55,7 +69,18 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       return fetchTicketDetailEffect(accessToken, ticketId);
     },
     [accessToken, ticketId],
-    { enabled: isReviewerSession && accessToken !== undefined && ticketId !== undefined },
+    { enabled: canReadTicket && accessToken !== undefined && ticketId !== undefined },
+  );
+
+  const queueTicketsState = useAsyncState(
+    () => {
+      if (accessToken === undefined) {
+        throw new Error('Missing access token');
+      }
+      return fetchQueueTicketsEffect(accessToken, {});
+    },
+    [accessToken],
+    { enabled: canReadQueue && accessToken !== undefined },
   );
 
   const teamsState = useAsyncState(
@@ -66,7 +91,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       return fetchDepartmentTeamsEffect(accessToken);
     },
     [accessToken],
-    { enabled: isReviewerSession && accessToken !== undefined },
+    { enabled: canReadTicket && accessToken !== undefined },
   );
 
   const attachments = detailState.data?.attachments ?? [];
@@ -74,7 +99,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   const attachmentUrlsState = useAsyncState(
     () => resolveAttachmentUrlsEffect(attachments),
     [attachmentsCacheKey],
-    { enabled: isReviewerSession && attachments.length > 0 },
+    { enabled: canReadTicket && attachments.length > 0 },
   );
 
   const [overrideCategory, setOverrideCategory] = useState<CategoryKey | ''>('');
@@ -160,11 +185,25 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     return rejectProofEffect(accessToken, ticketId, { note }, signal);
   });
 
+  const handleSelectTicket = useCallback(
+    (nextId: TicketId) => {
+      router.push(adminPaths.ticketDetail(nextId));
+    },
+    [router],
+  );
+
   const handleSignOut = useCallback(() => {
     void signOutMutation.execute(undefined).then(() => {
       router.replace(adminPaths.login());
     });
   }, [signOutMutation, router]);
+
+  const refreshDetailAndQueue = useCallback(() => {
+    detailState.refresh();
+    if (canReadQueue) {
+      queueTicketsState.refresh();
+    }
+  }, [detailState, queueTicketsState, canReadQueue]);
 
   const handleSaveOverride = useCallback(() => {
     setOverrideFormError(undefined);
@@ -180,29 +219,29 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     void overrideMutation.execute(parsed.data).then((exit) => {
       if (exit && exit._tag === 'Success') {
         setOverrideNote('');
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [overrideCategory, overrideSeverity, overrideNote, overrideMutation, detailState]);
+  }, [overrideCategory, overrideSeverity, overrideNote, overrideMutation, refreshDetailAndQueue]);
 
   const handleApprove = useCallback(() => {
     setActionClientError(undefined);
     void approveMutation.execute(undefined).then((exit) => {
       if (exit && exit._tag === 'Success') {
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [approveMutation, detailState]);
+  }, [approveMutation, refreshDetailAndQueue]);
 
   const handleDismissConfirm = useCallback(() => {
     setActionClientError(undefined);
     void dismissMutation.execute(undefined).then((exit) => {
       if (exit && exit._tag === 'Success') {
         setDismissModalOpen(false);
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [dismissMutation, detailState]);
+  }, [dismissMutation, refreshDetailAndQueue]);
 
   const handleAssignTeam = useCallback(() => {
     setActionClientError(undefined);
@@ -213,20 +252,20 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     }
     void assignMutation.execute(parsed.data.team_id).then((exit) => {
       if (exit && exit._tag === 'Success') {
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [selectedTeamId, assignMutation, detailState]);
+  }, [selectedTeamId, assignMutation, refreshDetailAndQueue]);
 
   const handleConfirmProof = useCallback(() => {
     setActionClientError(undefined);
     void confirmProofMutation.execute(undefined).then((exit) => {
       if (exit && exit._tag === 'Success') {
         setConfirmProofModalOpen(false);
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [confirmProofMutation, detailState]);
+  }, [confirmProofMutation, refreshDetailAndQueue]);
 
   const handleRejectProofConfirm = useCallback(() => {
     setRejectionNoteError(undefined);
@@ -241,10 +280,15 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       if (exit && exit._tag === 'Success') {
         setRejectModalOpen(false);
         setRejectionNote('');
-        detailState.refresh();
+        refreshDetailAndQueue();
       }
     });
-  }, [rejectionNote, rejectProofMutation, detailState]);
+  }, [rejectionNote, rejectProofMutation, refreshDetailAndQueue]);
+
+  const sortedQueueTickets = useMemo(
+    () => (queueTicketsState.data ? sortTicketsBySeverity(queueTicketsState.data) : []),
+    [queueTicketsState.data],
+  );
 
   if (session.status === 'loading') {
     return <StaffGateRendition mode="loading" />;
@@ -254,32 +298,38 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   }
   if (session.status === 'error') {
     return (
-      <StaffGateRendition mode="error" message={session.message} onRetry={session.reloadSession} />
+      <StaffGateRendition
+        mode="error"
+        message={session.message}
+        errorDetails={toDevErrorDetails(session.error)}
+        onRetry={session.reloadSession}
+      />
     );
   }
-  if (session.profile.role !== 'reviewer') {
+  if (!canReadTicket) {
+    const canReadMaintenance = ability.can('read', 'MaintenanceTask');
     return (
       <StaffGateRendition
         mode="forbidden"
         message="Ticket detail review and verification are restricted to Department Reviewers."
-        fallbackHref={adminPaths.maintenance()}
-        fallbackLabel="Open Maintenance Tasks"
+        fallbackHref={canReadMaintenance ? adminPaths.maintenance() : adminPaths.login()}
+        fallbackLabel={canReadMaintenance ? 'Open Maintenance Tasks' : 'Go to Staff Sign In'}
       />
     );
   }
 
+  const rawLoadError = detailState.isError ? detailState.error : undefined;
   const loadError =
     ticketId === undefined
       ? `Invalid ticket ID format ("${rawTicketId}"). Expected 8 unambiguous characters.`
-      : detailState.isError && detailState.error !== undefined
-        ? formatAppErrorMessage(detailState.error)
+      : rawLoadError !== undefined
+        ? formatAppErrorMessage(rawLoadError)
         : undefined;
 
+  const rawOverrideError = overrideMutation.isError ? overrideMutation.error : undefined;
   const overrideError =
     overrideFormError ??
-    (overrideMutation.isError && overrideMutation.error !== undefined
-      ? formatAppErrorMessage(overrideMutation.error)
-      : undefined);
+    (rawOverrideError !== undefined ? formatAppErrorMessage(rawOverrideError) : undefined);
 
   const activeMutationError =
     approveMutation.error ??
@@ -292,6 +342,19 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     actionClientError ??
     (activeMutationError !== undefined ? formatAppErrorMessage(activeMutationError) : undefined);
 
+  const dismissModalError =
+    dismissMutation.isError && dismissMutation.error !== undefined
+      ? formatAppErrorMessage(dismissMutation.error)
+      : undefined;
+  const confirmProofModalError =
+    confirmProofMutation.isError && confirmProofMutation.error !== undefined
+      ? formatAppErrorMessage(confirmProofMutation.error)
+      : undefined;
+  const rejectProofModalError =
+    rejectProofMutation.isError && rejectProofMutation.error !== undefined
+      ? formatAppErrorMessage(rejectProofMutation.error)
+      : undefined;
+
   const actionBusy =
     approveMutation.isLoading ||
     dismissMutation.isLoading ||
@@ -299,25 +362,75 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     confirmProofMutation.isLoading ||
     rejectProofMutation.isLoading;
 
+  const operationalState: OperationalState = detailState.isBootstrapping
+    ? 'bootstrapping'
+    : actionBusy || overrideMutation.isLoading
+      ? 'working'
+      : detailState.isRefreshing || teamsState.isRefreshing
+        ? 'pending'
+        : loadError !== undefined || actionError !== undefined || overrideError !== undefined
+          ? 'failure'
+          : 'idle';
+
+  const refreshStatus = toRefreshInteractiveStatus(
+    detailState.isLoading || teamsState.isLoading,
+    detailState.isError,
+  );
+  const overrideStatus = toMutationInteractiveStatus(
+    overrideMutation.status,
+    overrideCategory === '',
+  );
+  const approveStatus = toMutationInteractiveStatus(
+    approveMutation.status,
+    actionBusy && !approveMutation.isLoading,
+  );
+  const dismissStatus = toMutationInteractiveStatus(
+    dismissMutation.status,
+    actionBusy && !dismissMutation.isLoading,
+  );
+  const assignStatus = toMutationInteractiveStatus(
+    assignMutation.status,
+    selectedTeamId === '' || (actionBusy && !assignMutation.isLoading),
+  );
+  const confirmStatus = toMutationInteractiveStatus(
+    confirmProofMutation.status,
+    actionBusy && !confirmProofMutation.isLoading,
+  );
+  const rejectStatus = toMutationInteractiveStatus(
+    rejectProofMutation.status,
+    actionBusy && !rejectProofMutation.isLoading,
+  );
+
   return (
     <TicketDetailRendition
+      ability={ability}
       profile={session.profile}
       isOnline={network.isOnline}
       signingOut={signOutMutation.isLoading}
       onSignOut={handleSignOut}
       ticket={detailState.data}
+      queueTickets={sortedQueueTickets}
+      onSelectTicket={handleSelectTicket}
       teams={teamsState.data ?? []}
       signedUrls={attachmentUrlsState.data ?? {}}
       loading={detailState.isLoading}
+      operationalState={operationalState}
+      refreshStatus={refreshStatus}
       loadError={loadError}
+      loadErrorDetails={toDevErrorDetails(rawLoadError)}
       onRetryLoad={() => {
         detailState.refresh();
         teamsState.refresh();
+        if (canReadQueue) {
+          queueTicketsState.refresh();
+        }
       }}
       overrideCategory={overrideCategory}
       overrideSeverity={overrideSeverity}
       overrideNote={overrideNote}
       overrideError={overrideError}
+      overrideErrorDetails={toDevErrorDetails(rawOverrideError)}
+      overrideStatus={overrideStatus}
       savingOverride={overrideMutation.isLoading}
       onOverrideCategoryChange={setOverrideCategory}
       onOverrideSeverityChange={setOverrideSeverity}
@@ -326,21 +439,46 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       selectedTeamId={selectedTeamId}
       onSelectedTeamChange={setSelectedTeamId}
       actionError={actionError}
+      actionErrorDetails={toDevErrorDetails(activeMutationError)}
+      dismissModalError={dismissModalError}
+      confirmProofModalError={confirmProofModalError}
+      rejectProofModalError={rejectProofModalError}
+      approveStatus={approveStatus}
+      dismissStatus={dismissStatus}
+      assignStatus={assignStatus}
+      confirmStatus={confirmStatus}
+      rejectStatus={rejectStatus}
       actionBusy={actionBusy}
       dismissModalOpen={dismissModalOpen}
-      onOpenDismissModal={() => setDismissModalOpen(true)}
-      onCloseDismissModal={() => setDismissModalOpen(false)}
+      onOpenDismissModal={() => {
+        dismissMutation.reset();
+        setDismissModalOpen(true);
+      }}
+      onCloseDismissModal={() => {
+        dismissMutation.reset();
+        setDismissModalOpen(false);
+      }}
       confirmProofModalOpen={confirmProofModalOpen}
-      onOpenConfirmProofModal={() => setConfirmProofModalOpen(true)}
-      onCloseConfirmProofModal={() => setConfirmProofModalOpen(false)}
+      onOpenConfirmProofModal={() => {
+        confirmProofMutation.reset();
+        setConfirmProofModalOpen(true);
+      }}
+      onCloseConfirmProofModal={() => {
+        confirmProofMutation.reset();
+        setConfirmProofModalOpen(false);
+      }}
       rejectModalOpen={rejectModalOpen}
       rejectionNote={rejectionNote}
       rejectionNoteError={rejectionNoteError}
       onOpenRejectModal={() => {
+        rejectProofMutation.reset();
         setRejectionNoteError(undefined);
         setRejectModalOpen(true);
       }}
-      onCloseRejectModal={() => setRejectModalOpen(false)}
+      onCloseRejectModal={() => {
+        rejectProofMutation.reset();
+        setRejectModalOpen(false);
+      }}
       onRejectionNoteChange={(value) => {
         setRejectionNote(value);
         setRejectionNoteError(undefined);

@@ -9,16 +9,17 @@ import {
   EgyptianPhoneSchema,
   NationalIdSchema,
 } from '@ccs/core/schemas';
-import type { Locale } from '@ccs/core/types';
+import type { InteractiveStatus, Locale } from '@ccs/core/types';
 import { Effect, Exit } from 'effect';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { fetchCitizenProfileEffect, registerCitizenEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import type { CitizenSession } from '../../lib/schemas';
 import { saveCitizenSession, useCitizenSessionCondition } from '../../lib/session';
 import { formatNationalIdVerified, getPortalCopy, type PortalCopy } from '../../shared/messages';
+import { toMutationInteractiveStatus } from '../../shared/statusMeta';
 import {
   type CitizenRegisterErrors,
   type CitizenRegisterFields,
@@ -158,6 +159,13 @@ export function CitizenRegisterView() {
 
   const verifiedText = nidParse?.ok ? formatNationalIdVerified(nidParse, locale) : undefined;
   const submitError = mutation.isError ? formatAppErrorMessage(mutation.error, locale) : undefined;
+  const submitDevError = mutation.isError ? toDevErrorDetails(mutation.error) : undefined;
+  const submitStatus: InteractiveStatus = toMutationInteractiveStatus({
+    isLoading: mutation.isLoading,
+    isSuccess: mutation.isSuccess,
+    isError: mutation.isError,
+    isDisabled: !isOnline,
+  });
 
   return (
     <CitizenRegisterRendition
@@ -166,8 +174,8 @@ export function CitizenRegisterView() {
       errors={visibleErrors}
       nationalIdVerifiedText={verifiedText}
       submitError={submitError}
-      submitting={mutation.isLoading}
-      disabled={!isOnline}
+      submitDevError={submitDevError}
+      submitStatus={submitStatus}
       onFieldChange={handleFieldChange}
       onFieldBlur={handleFieldBlur}
       onSubmit={() => {

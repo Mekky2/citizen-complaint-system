@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from typing import Protocol
 
 from app.agents.complaint_agent.conversation import ComplaintSession, new_session
+from app.domain.types import SessionStoreSnapshotDict
 
 
 class SessionStore(Protocol):
@@ -88,7 +89,7 @@ class InMemorySessionStore:
         with self._lock:
             self._entries.clear()
 
-    def snapshot(self) -> dict[str, int]:
+    def snapshot(self) -> SessionStoreSnapshotDict:
         with self._lock:
             return {"sessions": len(self._entries), "evictions": self.evictions}
 

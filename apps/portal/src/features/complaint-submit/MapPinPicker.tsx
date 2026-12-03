@@ -1,7 +1,7 @@
 'use client';
 
 import { LatitudeSchema, LongitudeSchema } from '@ccs/core/schemas';
-import type { Latitude, Locale, Longitude } from '@ccs/core/types';
+import type { InteractiveStatus, Latitude, Locale, Longitude } from '@ccs/core/types';
 import {
   AppBadge,
   AppButton,
@@ -272,6 +272,15 @@ export default function MapPinPicker({
               ? copy.mapHintReady
               : copy.mapHintIdle;
 
+  const locateStatus: InteractiveStatus =
+    gpsStatus === 'locating'
+      ? 'working'
+      : gpsStatus === 'denied' || gpsStatus === 'unsupported'
+        ? 'failure'
+        : gpsStatus === 'done'
+          ? 'success'
+          : 'idle';
+
   return (
     <div className={classes['wrapper']}>
       {interactive ? (
@@ -280,10 +289,11 @@ export default function MapPinPicker({
             variant="secondary"
             size="xs"
             onClick={startLocate}
-            loading={gpsStatus === 'locating'}
-            leftSection={<AppIcon name="mapPin" size={14} />}
+            status={locateStatus}
+            workingLabel={copy.mapLocating}
+            leftSection={<AppIcon name="locateFixed" size={14} />}
           >
-            {gpsStatus === 'locating' ? copy.mapLocating : copy.mapUseLocation}
+            {copy.mapUseLocation}
           </AppButton>
 
           {accuracy !== null && accuracyLevel !== null ? (

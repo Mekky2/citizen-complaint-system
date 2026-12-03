@@ -4,6 +4,8 @@ response, Legal RAG search (FIX 3), Similar Cases privacy (FIX 4), and
 Legal Evidence vs Similar Case separation.
 """
 
+import math
+import random
 import uuid
 
 from app.models.ai import AiRun
@@ -213,9 +215,15 @@ def test_legal_search_requires_shared_secret(client):
 
 
 def test_legal_search_finds_matching_chunk_via_pgvector(client, db, ai_secret):
-    """FIX 3 + pgvector check: insert a legal chunk with a small test
+    """FIX 3 + pgvector check: insert a legal chunk with a unique test
     embedding, then confirm a near-identical query vector retrieves it via
     real cosine-distance search against Postgres/pgvector -- not a mock."""
+    rng = random.Random(uuid.uuid4().int)
+    raw = [0.05, rng.uniform(0.4, 1.0), rng.uniform(-1.0, -0.4), rng.uniform(0.3, 0.9)]
+    norm = math.sqrt(sum(x * x for x in raw))
+    vec = [round(x / norm, 6) for x in raw]
+    query_vec = [round(vec[0] + 0.01, 6), vec[1], vec[2], vec[3]]
+
     doc = LegalKnowledgeDocument(
         title=f"Pytest Legal Doc {uuid.uuid4().hex[:8]}",
         source_type="regulation",
@@ -227,24 +235,29 @@ def test_legal_search_finds_matching_chunk_via_pgvector(client, db, ai_secret):
         document_id=doc.id,
         chunk_index=0,
         content="Potholes must be repaired within 72 hours.",
-        embedding=[1.0, 0.0, 0.0, 0.0],
+        embedding=vec,
         embedding_dim=4,
     )
     db.add(chunk)
     db.commit()
 
-    resp = client.post(
-        "/api/v1/ai/legal-search",
-        headers={"X-AI-Service-Secret": ai_secret},
-        json={"query_embedding": [0.9, 0.1, 0.0, 0.0], "limit": 5},
-    )
-    assert resp.status_code == 200, resp.text
-    results = resp.json()
-    chunk_ids = {r["chunk_id"] for r in results}
-    assert str(chunk.id) in chunk_ids
-    match = next(r for r in results if r["chunk_id"] == str(chunk.id))
-    assert match["similarity_score"] > 0.8  # near-identical vectors -> high similarity
-    assert "content" in match and "title" in match
+    try:
+        resp = client.post(
+            "/api/v1/ai/legal-search",
+            headers={"X-AI-Service-Secret": ai_secret},
+            json={"query_embedding": query_vec, "limit": 5},
+        )
+        assert resp.status_code == 200, resp.text
+        results = resp.json()
+        chunk_ids = {r["chunk_id"] for r in results}
+        assert str(chunk.id) in chunk_ids
+        match = next(r for r in results if r["chunk_id"] == str(chunk.id))
+        assert match["similarity_score"] > 0.8  # near-identical vectors -> high similarity
+        assert "content" in match and "title" in match
+    finally:
+        db.delete(chunk)
+        db.delete(doc)
+        db.commit()
 
 
 def test_legal_search_never_touches_tickets(client, ai_secret):

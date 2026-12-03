@@ -691,6 +691,11 @@ async function main(): Promise<void> {
   }
 
   const env = loadScriptEnv();
+  const seedMode = process.env['CCS_SEED_MODE']?.trim().toLowerCase(); // env-ssot-ok: script runner check
+  if (seedMode === 'fresh') {
+    console.log('CCS_SEED_MODE=fresh — skipping database seeding (fresh start).');
+    return;
+  }
   const supabase = createSupabaseAdminClient(env);
 
   console.log(`Seeding CCS (${plan.profile}) in CCS_ENV=${env.mode}...`);
@@ -755,16 +760,41 @@ async function main(): Promise<void> {
       for (const account of plan.accounts) {
         const authId = authIdByEmail.get(account.email) ?? account.deterministicAuthId;
         const dbRole = mapToDbRole(account.role);
+        const teamRowForAccount = account.departmentKey
+          ? plan.teams.find((t) => t.departmentKey === account.departmentKey)
+          : undefined;
         await tx`
-          INSERT INTO users (id, name, email, password_hash)
+          INSERT INTO users (id, name, email, password_hash, department_id, team_id)
           VALUES (
             ${authId}::uuid,
             ${account.fullName},
             ${account.email},
-            'supabase-auth-managed'
+            'supabase-auth-managed',
+            ${
+              account.departmentKey !== null
+                ? ((
+                    await tx<{ id: string }[]>`
+                      SELECT id FROM departments WHERE name = ${account.departmentKey}
+                    `
+                  )[0]?.id ?? null)
+                : null
+            }::uuid,
+            ${
+              account.role === 'maintenance' && teamRowForAccount
+                ? ((
+                    await tx<{ id: string }[]>`
+                      SELECT mt.id FROM maintenance_teams mt
+                      JOIN departments d ON d.id = mt.department_id
+                      WHERE d.name = ${account.departmentKey} AND mt.name = ${teamRowForAccount.name}
+                    `
+                  )[0]?.id ?? null)
+                : null
+            }::uuid
           )
           ON CONFLICT (email) DO UPDATE SET
-            name = EXCLUDED.name
+            name = EXCLUDED.name,
+            department_id = EXCLUDED.department_id,
+            team_id = EXCLUDED.team_id
         `;
 
         await tx`
@@ -827,6 +857,12 @@ async function main(): Promise<void> {
             severity,
             status,
             title,
+            ticket_code,
+            needs_manual_review,
+            decline_reason,
+            recommendations,
+            completion_report,
+            rejection_note,
             description,
             lat,
             lng,
@@ -840,12 +876,24 @@ async function main(): Promise<void> {
             ${dbSeverity}::severity_enum,
             ${dbStatus}::ticket_status_enum,
             ${ticket.ticketId},
+            ${ticket.ticketId},
+            ${ticket.needsManualReview},
+            ${ticket.declineReason},
+            ${JSON.stringify(ticket.recommendations)}::jsonb,
+            ${ticket.completionReport},
+            ${ticket.rejectionNote},
             ${ticket.description},
             ${ticket.lat},
             ${ticket.lon},
             ${ticket.addressText}
           )
-          ON CONFLICT (id) DO NOTHING
+          ON CONFLICT (id) DO UPDATE SET
+            ticket_code = EXCLUDED.ticket_code,
+            needs_manual_review = EXCLUDED.needs_manual_review,
+            decline_reason = EXCLUDED.decline_reason,
+            recommendations = EXCLUDED.recommendations,
+            completion_report = EXCLUDED.completion_report,
+            rejection_note = EXCLUDED.rejection_note
         `;
 
         const auditId = deterministicUuid(`audit:${ticket.ticketId}:seed`);

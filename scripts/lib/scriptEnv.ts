@@ -5,7 +5,9 @@ export interface ScriptEnv {
   readonly rootDir: string;
   readonly loadedFiles: readonly string[];
   readonly supabaseUrl: string;
+  readonly supabasePublishableKey: string;
   readonly supabaseSecretKey: string;
+  readonly apiOrigin: string;
   readonly databaseUrl: string;
   readonly seedPassword: string;
 }
@@ -22,6 +24,7 @@ export interface DryRunScriptEnv {
 }
 
 const DEFAULT_DRY_RUN_SUPABASE_URL = 'http://127.0.0.1:54321';
+const DEFAULT_DRY_RUN_API_ORIGIN = 'http://127.0.0.1:8000';
 const DEFAULT_DRY_RUN_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const DEFAULT_LOCAL_SEED_SECRET = 'LocalDemo!2026';
 
@@ -106,12 +109,22 @@ export function loadScriptEnv(
     );
   }
 
+  const supabasePublishableKey =
+    readEnvVar('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY') || readEnvVar('SUPABASE_PUBLISHABLE_KEY');
+
+  const rawApiUrl = readEnvVar('NEXT_PUBLIC_API_URL') || readEnvVar('API_BASE_URL');
+  const apiOrigin = isValidHttpUrl(rawApiUrl)
+    ? rawApiUrl.replace(/\/api\/v1\/?$/i, '').replace(/\/+$/, '')
+    : DEFAULT_DRY_RUN_API_ORIGIN;
+
   return {
     mode: loaded.mode,
     rootDir: loaded.rootDir,
     loadedFiles: loaded.loadedFiles,
     supabaseUrl,
+    supabasePublishableKey,
     supabaseSecretKey,
+    apiOrigin,
     databaseUrl: normalizePostgresUrl(rawDatabaseUrl),
     seedPassword: explicitSeedPassword || DEFAULT_LOCAL_SEED_SECRET,
   };

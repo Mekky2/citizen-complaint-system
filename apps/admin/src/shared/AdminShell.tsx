@@ -2,6 +2,7 @@
 
 import {
   adminPaths,
+  defineStaffAbility,
   formatStaffRole,
   getDepartmentLabel,
   isAllowedAdminPath,
@@ -67,29 +68,30 @@ export function AdminShell({
     : profile.department_id;
   const displayName = profile.full_name ?? profile.email ?? 'Staff Operator';
 
-  const maintenanceItem: AppSidebarNavItem = {
-    key: 'maintenance',
-    label: 'Maintenance Tasks',
-    href: maintenancePath,
-    icon: 'wrench',
-    active: isMaintenanceActive,
-    ...(maintenanceCount !== undefined ? { badgeCount: maintenanceCount } : {}),
-  };
+  const ability = defineStaffAbility(profile);
+  const navItems: AppSidebarNavItem[] = [];
 
-  const navItems: ReadonlyArray<AppSidebarNavItem> =
-    profile.role === 'reviewer'
-      ? [
-          {
-            key: 'queue',
-            label: 'Department Queue',
-            href: queuePath,
-            icon: 'clipboardList',
-            active: isQueueActive,
-            ...(openQueueCount !== undefined ? { badgeCount: openQueueCount } : {}),
-          },
-          maintenanceItem,
-        ]
-      : [maintenanceItem];
+  if (ability.can('read', 'DepartmentQueue')) {
+    navItems.push({
+      key: 'queue',
+      label: 'Department Queue',
+      href: queuePath,
+      icon: 'layoutDashboard',
+      active: isQueueActive,
+      ...(openQueueCount !== undefined ? { badgeCount: openQueueCount } : {}),
+    });
+  }
+
+  if (ability.can('read', 'MaintenanceTask')) {
+    navItems.push({
+      key: 'maintenance',
+      label: 'Maintenance Tasks',
+      href: maintenancePath,
+      icon: 'hardHat',
+      active: isMaintenanceActive,
+      ...(maintenanceCount !== undefined ? { badgeCount: maintenanceCount } : {}),
+    });
+  }
 
   const provenanceSlot = (
     <div className={classes['provenanceCard']}>

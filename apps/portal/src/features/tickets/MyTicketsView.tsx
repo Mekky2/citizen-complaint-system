@@ -1,18 +1,19 @@
 'use client';
 
 import { type AppError, UnauthorizedError } from '@ccs/core/errors';
-import { useAsyncState, useDirectionCondition } from '@ccs/core/react';
+import { useAsyncState, useDirectionCondition, useNetworkCondition } from '@ccs/core/react';
 import type { TicketSummary } from '@ccs/core/schemas';
-import type { Locale, TicketStatus } from '@ccs/core/types';
+import type { InteractiveStatus, Locale, TicketStatus } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { useState } from 'react';
 import { listCitizenTicketsEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
 import { type MyTicketsOutcome, MyTicketsRendition } from './MyTicketsRendition';
 
 export function MyTicketsView() {
   const { direction } = useDirectionCondition('rtl');
+  const { isOnline } = useNetworkCondition();
   const sessionCondition = useCitizenSessionCondition();
 
   const locale: Locale = direction === 'rtl' ? 'ar' : 'en';
@@ -34,26 +35,45 @@ export function MyTicketsView() {
     if (sessionCondition.status !== 'authenticated') {
       return { kind: 'unauthenticated' };
     }
-    if (ticketsQuery.isLoading) {
-      return { kind: 'loading' };
+    if (ticketsQuery.data !== undefined) {
+      return {
+        kind: 'ready',
+        tickets: ticketsQuery.data,
+        operationalState: ticketsQuery.operationalState,
+        isRefreshing: ticketsQuery.isRefreshing,
+        ...(ticketsQuery.isError
+          ? {
+              refreshError: formatAppErrorMessage(ticketsQuery.error, locale),
+              devError: toDevErrorDetails(ticketsQuery.error),
+            }
+          : {}),
+      };
     }
     if (ticketsQuery.isError) {
       return {
         kind: 'error',
+        operationalState: ticketsQuery.operationalState,
         message: formatAppErrorMessage(ticketsQuery.error, locale),
+        devError: toDevErrorDetails(ticketsQuery.error),
       };
     }
-    if (ticketsQuery.isSuccess && ticketsQuery.data) {
-      return { kind: 'ready', tickets: ticketsQuery.data };
-    }
-    return { kind: 'loading' };
+    return { kind: 'loading', operationalState: ticketsQuery.operationalState };
   })();
+
+  const refreshStatus: InteractiveStatus = ticketsQuery.isRefreshing
+    ? 'working'
+    : !isOnline || ticketsQuery.isBootstrapping
+      ? 'disabled'
+      : ticketsQuery.isError
+        ? 'failure'
+        : 'idle';
 
   return (
     <MyTicketsRendition
       locale={locale}
       selectedStatus={statusFilter}
       outcome={outcome}
+      refreshStatus={refreshStatus}
       onStatusChange={setStatusFilter}
       onRetry={ticketsQuery.refresh}
     />

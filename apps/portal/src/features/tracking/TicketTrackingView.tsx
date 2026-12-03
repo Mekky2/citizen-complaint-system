@@ -3,10 +3,11 @@
 import type { AppError } from '@ccs/core/errors';
 import { useDirectionCondition, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { TicketIdSchema, type TrackingResponse } from '@ccs/core/schemas';
-import type { Locale, TicketId } from '@ccs/core/types';
+import type { InteractiveStatus, Locale, TicketId } from '@ccs/core/types';
 import { useEffect, useRef, useState } from 'react';
 import { trackTicketEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
+import { toMutationInteractiveStatus } from '../../shared/statusMeta';
 import { TicketTrackingRendition, type TrackingOutcome } from './TicketTrackingRendition';
 
 export interface TicketTrackingViewProps {
@@ -72,21 +73,35 @@ export function TicketTrackingView({ initialTicketId }: TicketTrackingViewProps)
       if ('_tag' in err && err._tag === 'NotFoundError') {
         return { kind: 'not-found' };
       }
-      return { kind: 'error', message: formatAppErrorMessage(err, locale) };
+      return {
+        kind: 'error',
+        message: formatAppErrorMessage(err, locale),
+        devError: toDevErrorDetails(err),
+      };
     }
     return { kind: 'idle' };
   })();
+
+  const trackStatus: InteractiveStatus = toMutationInteractiveStatus({
+    isLoading: lookupMutation.isLoading,
+    isSuccess: lookupMutation.isSuccess && !uniformNotFound,
+    isError: lookupMutation.isError || uniformNotFound,
+    isDisabled: !isOnline || query.trim().length === 0,
+  });
 
   return (
     <TicketTrackingRendition
       locale={locale}
       query={query}
       outcome={outcome}
-      disabled={!isOnline}
+      trackStatus={trackStatus}
       onQueryChange={(value) => {
         setQuery(value);
         if (uniformNotFound) {
           setUniformNotFound(false);
+        }
+        if (lookupMutation.isError || lookupMutation.isSuccess) {
+          lookupMutation.reset();
         }
       }}
       onSearch={() => {

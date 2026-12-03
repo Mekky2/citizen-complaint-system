@@ -7,6 +7,7 @@ import {
   formatTicketStatus,
   getCategoryLabel,
   getGoogleMapsUrl,
+  type InteractiveStatus,
   type MaintenanceTask,
   type TicketId,
 } from '@ccs/core';
@@ -14,6 +15,8 @@ import {
   AppBidiText,
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppFileDropzone,
   type AppFileRejection,
@@ -34,7 +37,9 @@ export interface MaintenanceTaskCardComponentProps {
   readonly draftAttachments: ReadonlyArray<AttachmentInput>;
   readonly draftReport: string;
   readonly uploadError: string | undefined;
+  readonly uploadErrorDetails?: AppDevErrorDetails | null | undefined;
   readonly submitError: string | undefined;
+  readonly submitErrorDetails?: AppDevErrorDetails | null | undefined;
   readonly uploading: boolean;
   readonly submitting: boolean;
   readonly onDropFiles: (ticketId: TicketId, files: AppFileWithPath[]) => void;
@@ -49,7 +54,9 @@ export function MaintenanceTaskCardComponent({
   draftAttachments,
   draftReport,
   uploadError,
+  uploadErrorDetails,
   submitError,
+  submitErrorDetails,
   uploading,
   submitting,
   onDropFiles,
@@ -61,11 +68,31 @@ export function MaintenanceTaskCardComponent({
   const isInProgress = task.status === 'In Progress';
   const hasProofItem = draftAttachments.length > 0 || draftReport.trim().length > 0;
 
+  const uploadStatus: InteractiveStatus = uploading
+    ? 'working'
+    : uploadError !== undefined
+      ? 'failure'
+      : submitting || draftAttachments.length >= MAX_PROOF_FILES
+        ? 'disabled'
+        : draftAttachments.length > 0
+          ? 'success'
+          : 'idle';
+
+  const submitStatus: InteractiveStatus = submitting
+    ? 'working'
+    : submitError !== undefined
+      ? 'failure'
+      : uploading || !hasProofItem
+        ? 'disabled'
+        : 'idle';
+
+  const activeErrorDetails = uploadErrorDetails ?? submitErrorDetails;
+
   return (
     <AppCard
       title={`Task #${task.ticket_id}`}
       subtitle={`${task.category ? getCategoryLabel(task.category, 'en') : 'Unclassified'} — Updated ${formatDateTime(task.updated_at, 'en')}`}
-      icon="wrench"
+      icon="hardHat"
       actions={
         <div className={classes['metaBadges']}>
           <AppStatusPill tone={STATUS_TONE_MAP[task.status]}>
@@ -132,6 +159,9 @@ export function MaintenanceTaskCardComponent({
               {submitError !== undefined ? (
                 <AppErrorBanner tone="danger" message={submitError} />
               ) : null}
+              {uploadError !== undefined || submitError !== undefined ? (
+                <AppDevErrorDebugger error={activeErrorDetails} />
+              ) : null}
 
               <AppFileDropzone
                 onDrop={(files) => onDropFiles(task.ticket_id, files)}
@@ -143,8 +173,7 @@ export function MaintenanceTaskCardComponent({
                 maxSize={MAX_PROOF_SIZE_BYTES}
                 maxFiles={MAX_PROOF_FILES}
                 multiple
-                loading={uploading}
-                disabled={submitting || draftAttachments.length >= MAX_PROOF_FILES}
+                status={uploadStatus}
               />
 
               {draftAttachments.length > 0 ? (
@@ -180,8 +209,8 @@ export function MaintenanceTaskCardComponent({
               <AppButton
                 variant="primary"
                 fullWidth
-                loading={submitting}
-                disabled={uploading || !hasProofItem}
+                status={submitStatus}
+                workingLabel="Submitting Proof..."
                 onClick={() => onMarkCompleted(task.ticket_id)}
                 leftSection={<AppIcon name="checkCircle" size={16} />}
               >

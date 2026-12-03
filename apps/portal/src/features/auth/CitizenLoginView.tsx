@@ -4,15 +4,16 @@ import type { AppError } from '@ccs/core/errors';
 import { useDirectionCondition, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { portalPaths } from '@ccs/core/routing';
 import type { CitizenLoginInput } from '@ccs/core/schemas';
-import type { Locale } from '@ccs/core/types';
+import type { InteractiveStatus, Locale } from '@ccs/core/types';
 import { Effect, Exit } from 'effect';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { fetchCitizenProfileEffect, loginCitizenEffect } from '../../lib/api';
-import { formatAppErrorMessage } from '../../lib/errorMessages';
+import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import type { CitizenSession } from '../../lib/schemas';
 import { saveCitizenSession, useCitizenSessionCondition } from '../../lib/session';
 import { getPortalCopy } from '../../shared/messages';
+import { toMutationInteractiveStatus } from '../../shared/statusMeta';
 import { CitizenLoginRendition } from './CitizenLoginRendition';
 
 function loginAndFetchSessionEffect(
@@ -78,6 +79,13 @@ export function CitizenLoginView() {
   };
 
   const submitError = mutation.isError ? formatAppErrorMessage(mutation.error, locale) : undefined;
+  const submitDevError = mutation.isError ? toDevErrorDetails(mutation.error) : undefined;
+  const submitStatus: InteractiveStatus = toMutationInteractiveStatus({
+    isLoading: mutation.isLoading,
+    isSuccess: mutation.isSuccess,
+    isError: mutation.isError,
+    isDisabled: !isOnline,
+  });
 
   return (
     <CitizenLoginRendition
@@ -87,8 +95,8 @@ export function CitizenLoginView() {
       identifierError={identifierError}
       passwordError={passwordError}
       submitError={submitError}
-      submitting={mutation.isLoading}
-      disabled={!isOnline}
+      submitDevError={submitDevError}
+      submitStatus={submitStatus}
       onIdentifierChange={(value) => {
         if (mutation.isError) {
           mutation.reset();

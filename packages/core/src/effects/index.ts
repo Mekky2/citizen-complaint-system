@@ -6,15 +6,17 @@ import {
   type AppError,
   BoundaryDecodeError,
   ConsistencyRejectionError,
+  type ErrorTruthFields,
   ForbiddenError,
   NetworkError,
   NotFoundError,
+  RateLimitError,
   ServiceUnavailableError,
   UnauthorizedError,
   ValidationError,
 } from '../errors';
 import type { PublicEnv } from '../schemas';
-import type { AccessToken } from '../types';
+import { type AccessToken, toErrorCode } from '../types';
 
 /**
  * Parses and brands an untrusted boundary value with Zod v4, failing into the
@@ -81,43 +83,125 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function extractStringField(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function extractNumberField(record: Record<string, unknown>, key: string): number | undefined {
+  const value = record[key];
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsed = Number(value.trim());
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return undefined;
+}
+
+function appendFieldError(
+  grouped: Record<string, string[]>,
+  fieldKey: string,
+  message: string,
+): void {
+  const existing = grouped[fieldKey];
+  if (existing) {
+    if (!existing.includes(message)) {
+      existing.push(message);
+    }
+  } else {
+    grouped[fieldKey] = [message];
+  }
+}
+
+function extractEnvelopeRecord(payload: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(payload)) {
+    return undefined;
+  }
+  const inner = payload['error'];
+  return isRecord(inner) ? inner : undefined;
+}
+
+function extractTruthFields(envelope: Record<string, unknown> | undefined): ErrorTruthFields {
+  if (!envelope) {
+    return {};
+  }
+  const rawCode = extractStringField(envelope, 'code');
+  return {
+    code: rawCode !== undefined ? toErrorCode(rawCode) : undefined,
+    field: extractStringField(envelope, 'field'),
+    violation: extractStringField(envelope, 'violation'),
+    fix: extractStringField(envelope, 'fix'),
+    retryable: typeof envelope['retryable'] === 'boolean' ? envelope['retryable'] : undefined,
+    debugTraceback:
+      extractStringField(envelope, 'debug_traceback') ??
+      extractStringField(envelope, 'debugTraceback'),
+  };
 }
 
 function extractFieldErrors(
   payload: unknown,
+  envelope: Record<string, unknown> | undefined,
 ): Readonly<Record<string, readonly string[]>> | undefined {
-  if (!isRecord(payload)) {
-    return undefined;
-  }
-  const detail = payload['detail'];
-  if (!Array.isArray(detail)) {
-    return undefined;
-  }
   const grouped: Record<string, string[]> = {};
-  for (const item of detail) {
-    if (!isRecord(item)) {
-      continue;
-    }
-    const msg = extractStringField(item, 'msg');
-    const loc = item['loc'];
-    if (!msg) {
-      continue;
-    }
-    const pathKey = Array.isArray(loc) ? loc.map((part) => String(part)).join('.') : 'body';
-    const existing = grouped[pathKey];
-    if (existing) {
-      existing.push(msg);
-    } else {
-      grouped[pathKey] = [msg];
+
+  // 1. Error-as-Truth envelope: error.details.field_errors
+  const details = envelope?.['details'];
+  if (isRecord(details)) {
+    const rawFieldErrors = details['field_errors'];
+    if (isRecord(rawFieldErrors)) {
+      for (const [fieldKey, value] of Object.entries(rawFieldErrors)) {
+        if (typeof value === 'string' && value.trim().length > 0) {
+          appendFieldError(grouped, fieldKey, value.trim());
+        } else if (Array.isArray(value)) {
+          for (const item of value) {
+            if (typeof item === 'string' && item.trim().length > 0) {
+              appendFieldError(grouped, fieldKey, item.trim());
+            }
+          }
+        }
+      }
     }
   }
+
+  // 2. FastAPI default 422 payload: detail[]
+  if (isRecord(payload)) {
+    const detail = payload['detail'];
+    if (Array.isArray(detail)) {
+      for (const item of detail) {
+        if (!isRecord(item)) {
+          continue;
+        }
+        const msg = extractStringField(item, 'msg');
+        if (!msg) {
+          continue;
+        }
+        const loc = item['loc'];
+        const pathKey = Array.isArray(loc) ? loc.map((part) => String(part)).join('.') : 'body';
+        appendFieldError(grouped, pathKey, msg);
+      }
+    }
+  }
+
   return Object.keys(grouped).length > 0 ? grouped : undefined;
 }
 
-function extractErrorMessage(payload: unknown, fallback: string): string {
-  if (typeof payload === 'string' && payload.length > 0) {
-    return payload;
+function extractErrorMessage(
+  payload: unknown,
+  envelope: Record<string, unknown> | undefined,
+  fallback: string,
+): string {
+  if (typeof payload === 'string' && payload.trim().length > 0) {
+    return payload.trim();
+  }
+  if (envelope) {
+    const envMsg = extractStringField(envelope, 'message');
+    if (envMsg) {
+      return envMsg;
+    }
   }
   if (!isRecord(payload)) {
     return fallback;
@@ -125,46 +209,108 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
   return (
     extractStringField(payload, 'reason') ??
     extractStringField(payload, 'message') ??
-    (typeof payload['detail'] === 'string' ? payload['detail'] : undefined) ??
+    (typeof payload['detail'] === 'string' && payload['detail'].trim().length > 0
+      ? payload['detail'].trim()
+      : undefined) ??
     fallback
   );
 }
 
-function mapHttpError(status: number, payload: unknown, url: string): AppError {
+function extractRetryAfterSeconds(
+  payload: unknown,
+  envelope: Record<string, unknown> | undefined,
+  headerSeconds: number | undefined,
+): number | undefined {
+  if (envelope) {
+    const details = envelope['details'];
+    if (isRecord(details)) {
+      const fromDetails = extractNumberField(details, 'retry_after_seconds');
+      if (fromDetails !== undefined) {
+        return fromDetails;
+      }
+    }
+    const fromEnv = extractNumberField(envelope, 'retry_after_seconds');
+    if (fromEnv !== undefined) {
+      return fromEnv;
+    }
+  }
+  if (isRecord(payload)) {
+    const fromPayload = extractNumberField(payload, 'retry_after_seconds');
+    if (fromPayload !== undefined) {
+      return fromPayload;
+    }
+  }
+  return headerSeconds;
+}
+
+export function mapHttpError(
+  status: number,
+  payload: unknown,
+  url: string,
+  retryAfterHeaderSeconds?: number | undefined,
+): AppError {
   const fallback = `HTTP ${status}`;
-  const message = extractErrorMessage(payload, fallback);
+  const envelope = extractEnvelopeRecord(payload);
+  const truth = extractTruthFields(envelope);
+  const message = extractErrorMessage(payload, envelope, fallback);
 
   if (status === 401) {
-    return new UnauthorizedError({ message });
+    return new UnauthorizedError({ ...truth, message });
   }
   if (status === 403) {
-    return new ForbiddenError({ message });
+    return new ForbiddenError({ ...truth, message });
   }
   if (status === 404) {
-    return new NotFoundError({ message, resource: url });
+    return new NotFoundError({ ...truth, message, resource: url });
   }
   if (status === 409) {
-    const reason = isRecord(payload) ? (extractStringField(payload, 'reason') ?? message) : message;
-    return new ConsistencyRejectionError({ message, reason });
+    const flatReason = isRecord(payload) ? extractStringField(payload, 'reason') : undefined;
+    const reason = flatReason ?? truth.violation ?? message;
+    return new ConsistencyRejectionError({ ...truth, message, reason });
+  }
+  if (status === 429) {
+    const retryAfterSeconds = extractRetryAfterSeconds(payload, envelope, retryAfterHeaderSeconds);
+    return new RateLimitError({
+      ...truth,
+      retryable: truth.retryable ?? true,
+      message,
+      retryAfterSeconds,
+    });
   }
   if (status === 400 || status === 422) {
     return new ValidationError({
+      ...truth,
       message,
       status,
-      fieldErrors: extractFieldErrors(payload),
+      fieldErrors: extractFieldErrors(payload, envelope),
     });
   }
   if (status === 502 || status === 503 || status === 504 || status >= 500) {
     return new ServiceUnavailableError({
+      code: truth.code,
+      field: truth.field,
+      violation: truth.violation,
+      fix: truth.fix,
+      debugTraceback: truth.debugTraceback,
       message,
-      retryable: true,
+      retryable: truth.retryable ?? true,
     });
   }
   return new NetworkError({
+    ...truth,
     message,
     status,
     url,
   });
+}
+
+function parseRetryAfterHeader(response: Response): number | undefined {
+  const raw = response.headers.get('retry-after');
+  if (!raw) {
+    return undefined;
+  }
+  const seconds = Number(raw.trim());
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
 }
 
 async function readResponsePayload(response: Response): Promise<unknown> {
@@ -274,7 +420,9 @@ export function makeFetchApiClientLive(config: FetchApiClientConfig): Layer.Laye
         });
 
         if (!response.ok) {
-          return yield* Effect.fail(mapHttpError(response.status, payload, url));
+          return yield* Effect.fail(
+            mapHttpError(response.status, payload, url, parseRetryAfterHeader(response)),
+          );
         }
 
         return yield* decodeWithZod(options.schema, payload, options.path);

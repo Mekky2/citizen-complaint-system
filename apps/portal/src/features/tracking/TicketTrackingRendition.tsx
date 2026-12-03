@@ -3,12 +3,14 @@
 import { formatDateTime, formatTicketStatus } from '@ccs/core/i18n';
 import type { TrackingResponse } from '@ccs/core/schemas';
 import { getCategoryLabel, getDepartmentLabel } from '@ccs/core/taxonomy';
-import type { Locale } from '@ccs/core/types';
+import type { InteractiveStatus, Locale } from '@ccs/core/types';
 import {
   AppBidiText,
   AppButton,
   AppCard,
   AppCopyButton,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppEmptyState,
   AppErrorBanner,
   AppIcon,
@@ -28,13 +30,17 @@ export type TrackingOutcome =
   | { readonly kind: 'loading' }
   | { readonly kind: 'found'; readonly result: TrackingResponse }
   | { readonly kind: 'not-found' }
-  | { readonly kind: 'error'; readonly message: string };
+  | {
+      readonly kind: 'error';
+      readonly message: string;
+      readonly devError?: AppDevErrorDetails | undefined;
+    };
 
 export interface TicketTrackingRenditionProps {
   readonly locale: Locale;
   readonly query: string;
   readonly outcome: TrackingOutcome;
-  readonly disabled: boolean;
+  readonly trackStatus: InteractiveStatus;
   readonly onQueryChange: (value: string) => void;
   readonly onSearch: () => void;
 }
@@ -43,7 +49,7 @@ export function TicketTrackingRendition({
   locale,
   query,
   outcome,
-  disabled,
+  trackStatus,
   onQueryChange,
   onSearch,
 }: TicketTrackingRenditionProps) {
@@ -56,7 +62,7 @@ export function TicketTrackingRendition({
 
   return (
     <div className={classes['root']}>
-      <AppPageHeader title={copy.trackTitle} subtitle={copy.trackSubtitle} icon="search" />
+      <AppPageHeader title={copy.trackTitle} subtitle={copy.trackSubtitle} icon="history" />
 
       <AppCard>
         <form onSubmit={handleSubmit} className={classes['searchForm']} noValidate>
@@ -74,22 +80,25 @@ export function TicketTrackingRendition({
             type="submit"
             variant="primary"
             size="md"
-            loading={outcome.kind === 'loading'}
-            disabled={disabled || query.trim().length === 0}
+            status={trackStatus}
+            workingLabel={copy.trackSearching}
             leftSection={<AppIcon name="search" size={16} />}
           >
-            {outcome.kind === 'loading' ? copy.trackSearching : copy.trackButton}
+            {copy.trackButton}
           </AppButton>
         </form>
       </AppCard>
 
       {outcome.kind === 'error' ? (
-        <AppErrorBanner
-          tone="danger"
-          message={outcome.message}
-          retryLabel={copy.retryLabel}
-          onRetry={onSearch}
-        />
+        <>
+          <AppErrorBanner
+            tone="danger"
+            message={outcome.message}
+            retryLabel={copy.retryLabel}
+            onRetry={onSearch}
+          />
+          <AppDevErrorDebugger error={outcome.devError} />
+        </>
       ) : null}
 
       {outcome.kind === 'not-found' ? (

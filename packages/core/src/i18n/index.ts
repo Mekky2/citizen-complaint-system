@@ -392,6 +392,8 @@ export function formatSeverity(severity: SeverityLevel, locale: Locale = 'en'): 
 const STAFF_ROLE_LABELS: Readonly<Record<StaffRole, Readonly<Record<Locale, string>>>> = {
   reviewer: { ar: 'مراجع إداري', en: 'Department Reviewer' },
   maintenance: { ar: 'فريق الصيانة', en: 'Maintenance Crew' },
+  super_admin: { ar: 'مشرف عام', en: 'Super Administrator' },
+  admin: { ar: 'مدير النظام', en: 'Administrator' },
 };
 
 export function formatStaffRole(role: StaffRole, locale: Locale = 'en'): string {

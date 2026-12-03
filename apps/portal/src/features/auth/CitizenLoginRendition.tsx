@@ -1,10 +1,12 @@
 'use client';
 
 import { portalPaths } from '@ccs/core/routing';
-import type { Locale } from '@ccs/core/types';
+import type { InteractiveStatus, Locale } from '@ccs/core/types';
 import {
   AppButton,
   AppCard,
+  AppDevErrorDebugger,
+  type AppDevErrorDetails,
   AppErrorBanner,
   AppIcon,
   AppPageHeader,
@@ -24,8 +26,8 @@ export interface CitizenLoginRenditionProps {
   readonly identifierError?: string | undefined;
   readonly passwordError?: string | undefined;
   readonly submitError?: string | undefined;
-  readonly submitting: boolean;
-  readonly disabled: boolean;
+  readonly submitDevError?: AppDevErrorDetails | undefined;
+  readonly submitStatus: InteractiveStatus;
   readonly onIdentifierChange: (value: string) => void;
   readonly onPasswordChange: (value: string) => void;
   readonly onSubmit: () => void;
@@ -38,8 +40,8 @@ export function CitizenLoginRendition({
   identifierError,
   passwordError,
   submitError,
-  submitting,
-  disabled,
+  submitDevError,
+  submitStatus,
   onIdentifierChange,
   onPasswordChange,
   onSubmit,
@@ -53,7 +55,7 @@ export function CitizenLoginRendition({
 
   return (
     <div className={classes['frame']}>
-      <AppPageHeader title={copy.loginTitle} subtitle={copy.loginSubtitle} icon="user" />
+      <AppPageHeader title={copy.loginTitle} subtitle={copy.loginSubtitle} icon="lock" />
 
       <AppCard>
         <form onSubmit={handleSubmit} className={classes['form']} noValidate>
@@ -78,18 +80,23 @@ export function CitizenLoginRendition({
             {...(passwordError !== undefined ? { error: passwordError } : {})}
           />
 
-          {submitError ? <AppErrorBanner tone="danger" message={submitError} /> : null}
+          {submitError ? (
+            <>
+              <AppErrorBanner tone="danger" message={submitError} />
+              <AppDevErrorDebugger error={submitDevError} />
+            </>
+          ) : null}
 
           <AppButton
             type="submit"
             variant="primary"
             size="md"
             fullWidth
-            loading={submitting}
-            disabled={disabled}
-            leftSection={<AppIcon name="user" size={16} />}
+            status={submitStatus}
+            workingLabel={copy.loginBusy}
+            leftSection={<AppIcon name="logIn" size={16} />}
           >
-            {submitting ? copy.loginBusy : copy.loginSubmit}
+            {copy.loginSubmit}
           </AppButton>
         </form>
       </AppCard>

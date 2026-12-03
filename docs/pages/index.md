@@ -40,7 +40,7 @@ Map: [admin/index.md](admin/index.md) · Ticket segment: [admin/tickets/index.md
 | Condition | App | Trigger | Surface |
 |---|---|---|---|
 | Network offline | `portal`, `admin` | `useNetworkCondition().isOnline === false` | Persistent warning `AppErrorBanner` inside `PortalShellRendition` / `AdminShell` (`Offline` pill + disabled submit) |
-| Unknown route (404) | `portal`, `admin` | Unmatched Next.js App Router path | Framework default 404 fallback (no custom `not-found.tsx` file on disk) |
+| Unknown route (404) & route error/loading | `portal`, `admin` | Unmatched Next.js App Router path, unhandled route error, or async segment suspension | Custom `apps/portal/src/app/{not-found,error,loading}.tsx` and `apps/admin/src/app/{not-found,error,loading}.tsx` |
 | Malformed or unknown Ticket ID | `portal`, `admin` | `TicketIdSchema` parse fails or API `NotFoundError` | Uniform neutral inline `AppEmptyState` on `/track` & `/tickets/[id]` (`portal`); `AppErrorBanner` on `/tickets/[id]` (`admin`) |
 
 ## Exclusions

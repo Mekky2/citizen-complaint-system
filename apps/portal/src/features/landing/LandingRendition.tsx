@@ -30,7 +30,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
   const features: readonly FeatureItem[] = [
     { icon: 'mapPin', title: copy.featureLocationTitle, body: copy.featureLocationBody },
     { icon: 'shieldAlert', title: copy.featureTriageTitle, body: copy.featureTriageBody },
-    { icon: 'search', title: copy.featureTrackingTitle, body: copy.featureTrackingBody },
+    { icon: 'history', title: copy.featureTrackingTitle, body: copy.featureTrackingBody },
   ];
 
   const steps: readonly StepItem[] = [
@@ -61,7 +61,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
               </AppButton>
             </Link>
             <Link href={portalPaths.track()} className={classes['heroSecondaryLink']}>
-              <AppIcon name="search" size={16} />
+              <AppIcon name="history" size={16} />
               <span>{copy.landingCtaTrack}</span>
             </Link>
             {isAuthenticated ? (
