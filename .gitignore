@@ -4,7 +4,9 @@
 !.env.*example
 !**/.env.example
 
+
 # Uploaded user files
+docs/reference/*
 apps/backend/uploads/
 
 # Python
