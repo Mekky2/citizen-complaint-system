@@ -1,0 +1,70 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-pill);
+  padding-block: var(--ccs-space-xs);
+  padding-inline: var(--ccs-space-sm);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  border: var(--ccs-border-width-thin) solid transparent;
+  white-space: nowrap;
+}
+
+.dot {
+  inline-size: var(--ccs-dot-size);
+  block-size: var(--ccs-dot-size);
+  border-radius: var(--ccs-radius-pill);
+  flex-shrink: 0;
+}
+
+.toneNeutral {
+  background-color: var(--ccs-status-neutral-bg);
+  color: var(--ccs-status-neutral-fg);
+  border-color: var(--ccs-status-neutral-border);
+}
+
+.toneNeutral .dot {
+  background-color: var(--ccs-status-neutral-dot);
+}
+
+.toneInfo {
+  background-color: var(--ccs-status-info-bg);
+  color: var(--ccs-status-info-fg);
+  border-color: var(--ccs-status-info-border);
+}
+
+.toneInfo .dot {
+  background-color: var(--ccs-status-info-dot);
+}
+
+.toneWarning {
+  background-color: var(--ccs-status-warning-bg);
+  color: var(--ccs-status-warning-fg);
+  border-color: var(--ccs-status-warning-border);
+}
+
+.toneWarning .dot {
+  background-color: var(--ccs-status-warning-dot);
+}
+
+.toneDanger {
+  background-color: var(--ccs-status-danger-bg);
+  color: var(--ccs-status-danger-fg);
+  border-color: var(--ccs-status-danger-border);
+}
+
+.toneDanger .dot {
+  background-color: var(--ccs-status-danger-dot);
+}
+
+.toneSuccess {
+  background-color: var(--ccs-status-success-bg);
+  color: var(--ccs-status-success-fg);
+  border-color: var(--ccs-status-success-border);
+}
+
+.toneSuccess .dot {
+  background-color: var(--ccs-status-success-dot);
+}

@@ -1,0 +1,23 @@
+.tonePrimary {
+  color: var(--ccs-text-primary);
+}
+
+.toneMuted {
+  color: var(--ccs-text-muted);
+}
+
+.toneBrand {
+  color: var(--ccs-text-brand);
+}
+
+.toneDanger {
+  color: var(--ccs-action-danger-fg);
+}
+
+.toneSuccess {
+  color: var(--ccs-status-success-fg);
+}
+
+.tabularNums {
+  font-variant-numeric: tabular-nums;
+}

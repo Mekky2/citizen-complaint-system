@@ -1,0 +1,82 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: var(--ccs-gutter);
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ccs-space-md);
+  padding-inline: var(--ccs-space-md);
+  padding-block: var(--ccs-space-md);
+  background-color: var(--ccs-surface-elevated);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  border-radius: var(--ccs-radius-card);
+}
+
+.filterInputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ccs-space-md);
+  flex: 1;
+}
+
+.filterControl {
+  min-inline-size: 12.5rem;
+  flex: 0 1 15rem;
+}
+
+.ticketIdCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  font-family: var(--ccs-font-mono);
+  font-weight: 600;
+}
+
+.categoryCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+}
+
+.categoryTitle {
+  font-weight: 600;
+  color: var(--ccs-text-primary);
+}
+
+.addressText {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+}
+
+.statusCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+}
+
+.inspectLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-2xs);
+  color: var(--ccs-text-brand);
+  font-weight: 600;
+  font-size: var(--ccs-fs-sm);
+  text-decoration: none;
+}
+
+.inspectLink:hover {
+  text-decoration: underline;
+}

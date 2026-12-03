@@ -1,0 +1,20 @@
+.centerWrap {
+  min-block-size: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--ccs-margin);
+  padding-block: var(--ccs-space-xl);
+  background-color: var(--ccs-surface-canvas);
+}
+
+.cardBox {
+  inline-size: 100%;
+  max-inline-size: 32rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-start: var(--ccs-space-md);
+}

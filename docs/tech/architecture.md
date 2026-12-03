@@ -1,25 +1,35 @@
 # Architecture
 
-> How the pieces of the system relate and which unit of code owns each. The layout of the repository is
-> [structure.md](../structure.md); the ticket lifecycle is [ticket-workflow.md](ticket-workflow.md); the wire format
-> between components is [contracts.md](contracts.md).
+> How the pieces of the system relate and which unit of code owns each. The repository layout is
+> [structure.md](../structure.md); the ticket lifecycle is [ticket-workflow.md](ticket-workflow.md); wire formats are
+> [contracts.md](contracts.md); frontend stack and UI rules are
+> [frontend-typing-and-stack.md](frontend-typing-and-stack.md) and
+> [frontend-ui-architecture.md](frontend-ui-architecture.md).
 
-Four components cooperate across four code units backed by **Supabase Local** (PostgreSQL, Auth, Storage) and **Groq**.
+Six cooperating code units backed by **Supabase Local** (PostgreSQL, Auth, Storage) and **Groq**:
 
 | # | Component | Owned by | Responsibility |
 |---|---|---|---|
-| 1 | **Citizen interface** — submission form (`react-leaflet`) and Ticket-ID tracking page | `client-web` (Next.js, Arabic RTL) | Collect a complete complaint, upload optional photos to Supabase Storage, submit to FastAPI, and track status. |
-| 2 | **Orchestrator** — synchronous validation, queue hand-off, result routing | `backend` (FastAPI) + `agents` (sync validation call) | Verify JWTs for staff, enforce sync authority validation, enqueue jobs, claim/settle worker results, and route tickets. |
-| 3 | **Analysis pipeline** — categorisation, severity, recommendations over a fixed LangGraph state machine | `agents` (standalone worker) | Poll FastAPI `/internal/jobs/*` and turn masked complaint text into structured triage outputs. |
-| 4 | **Dashboard and workflow** — 3-screen operations UI (Queue + 4 KPIs, Detail & Verification, Maintenance Tasks) | `admin-web` (Next.js, English LTR) + `backend` (state machine, scoping, audit) | Authenticate staff via Supabase Auth, display AI recommendations, and record human decisions. |
+| 1 | **Citizen interface** — submission form (`react-leaflet`) and Ticket-ID tracking page | `apps/portal/` (Next.js 16, Arabic RTL) | Collect complaint, upload optional photos to Supabase Storage, submit to FastAPI, and track status. |
+| 2 | **Dashboard and workflow** — 3-screen operations UI (Queue + 4 KPIs, Detail & Verification, Maintenance Tasks) | `apps/admin/` (Next.js 16, English LTR) + `apps/backend/` (state machine, scoping, audit) | Authenticate staff via Supabase Auth, display AI recommendations, and record human decisions. |
+| 3 | **Shared frontend domain & UI** — typed contracts, i18n, Mantine 9 design system | `packages/core/` (`@ccs/core`) & `packages/ui/` (`@ccs/ui`) | Provide Effect v4 + Zod v4 schemas/clients, typed `Env`, `@ccs/core/i18n`, Mantine 9 tokens, `DirectionProvider`, and `AppBidiText` (`/pvc`, `/states`, `/styling`). |
+| 4 | **Orchestrator (Repository + Service)** — sync validation, queue hand-off, result routing | `apps/backend/` (FastAPI Routers → Services → Repositories) + `packages/agents/` (sync call) | Verify JWTs, enforce sync authority validation, enqueue jobs, claim/settle worker results, and execute SQL + atomic `audit_log` writes. |
+| 5 | **Analysis pipeline** — categorisation, severity, recommendations over a fixed LangGraph `StateGraph` | `packages/agents/` (standalone worker) | Poll FastAPI `/internal/jobs/*` and turn masked complaint text into structured triage outputs. |
 
 ## System flow
 
 ```mermaid
 flowchart TB
-    subgraph Frontends["Frontends (Next.js)"]
-        Portal["Citizen Portal (client-web · Next.js + react-leaflet)<br/>Arabic-first RTL submit & Ticket-ID tracking"]
-        Admin["Admin & Crew Dashboard (admin-web · Next.js)<br/>English LTR 3-screen triage, proof & verification"]
+    subgraph Frontends["Frontends (Turbo + Bun + Next.js 16)"]
+        Portal["Citizen Portal (apps/portal/ · react-leaflet)<br/>Arabic-first RTL submit & Ticket-ID tracking"]
+        Admin["Admin & Crew Dashboard (apps/admin/)<br/>English LTR 3-screen triage, proof & verification"]
+        UiPkg["@ccs/ui (packages/ui/)<br/>Mantine 9 · Tokens · DirectionProvider · AppBidiText"]
+        CorePkg["@ccs/core (packages/core/)<br/>Effect v4 · Zod v4 · Env · i18n · API/Supabase"]
+        Portal --> UiPkg
+        Admin --> UiPkg
+        UiPkg --> CorePkg
+        Portal --> CorePkg
+        Admin --> CorePkg
     end
 
     subgraph SupabaseLocal["Supabase Local (Docker)"]
@@ -28,17 +38,17 @@ flowchart TB
         Postgres[("PostgreSQL<br/>tickets, jobs, audit_log, user_profile")]
     end
 
-    subgraph PythonCore["Python Core"]
-        FastAPI["FastAPI Backend<br/>1. Verify Supabase JWT + CORS<br/>2. Sync AI Validation (PII Masked)<br/>3. State Machine & Audit Log<br/>4. /internal/jobs/* Queue API"]
-        Worker["LangGraph Worker (agents/)<br/>Category → Severity → Recommendations"]
+    subgraph PythonCore["Python Core (uv + hatchling)"]
+        FastAPI["FastAPI Backend (apps/backend/)<br/>1. Routers: Verify Supabase JWT + CORS<br/>2. Sync AI Validation (PII Masked)<br/>3. Services: State Machine & Audit Log<br/>4. Repositories (SQL) & /internal/jobs/*"]
+        Worker["LangGraph Worker (packages/agents/)<br/>Category → Severity → Recommendations"]
     end
 
     Groq["Groq LLM API<br/>(Strict Structured JSON)"]
 
     %% Frontend <-> Supabase Local (Auth & Storage only)
-    Portal -- "1. Upload complaint photo" --> SupaStorage
-    Admin -- "Login → JWT" --> SupaAuth
-    Admin -- "Upload proof photo" --> SupaStorage
+    Portal -- "1. Upload complaint photo (Publishable key)" --> SupaStorage
+    Admin -- "Login → JWT (Publishable key)" --> SupaAuth
+    Admin -- "Upload proof photo (Publishable key)" --> SupaStorage
 
     %% Frontend <-> FastAPI (All Ticket & Business Logic)
     Portal -- "2. POST /complaints & GET /tracking/{id}" --> FastAPI
@@ -46,7 +56,7 @@ flowchart TB
 
     %% FastAPI <-> Supabase & Agents
     FastAPI -. "Verify JWT" .-> SupaAuth
-    FastAPI -- "SQL Read/Write + Enqueue Job" --> Postgres
+    FastAPI -- "Repository SQL + Enqueue Job" --> Postgres
     FastAPI -- "Sync Consistency Check (SYNC_MODEL)" --> Groq
 
     %% Worker loop
@@ -56,10 +66,11 @@ flowchart TB
 
 ## What this design deliberately does not have
 
-* **No browser-to-database path.** The Supabase Data API is disabled for app tables. Frontends talk to Supabase Local
-  **only** for Auth and Storage; every ticket read/write passes through FastAPI ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
-* **No database credentials in the worker.** The `agents` worker claims jobs and posts results exclusively over
-  FastAPI's `/internal/jobs/*` endpoints ([ADR-0004](../decisions/0004-async-analysis-with-a-postgres-job-queue.md)).
+* **No browser-to-database path.** The Supabase Data API is disabled for app tables. Frontends (`apps/portal/`,
+  `apps/admin/`, `@ccs/core`, `@ccs/ui`) talk to Supabase Local **only** for Auth and Storage using the Publishable
+  key; every ticket read/write passes through `apps/backend/` ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
+* **No database credentials in the worker.** The `packages/agents/` worker claims jobs and posts results exclusively
+  over `apps/backend/` `/internal/jobs/*` endpoints ([ADR-0004](../decisions/0004-async-analysis-with-a-postgres-job-queue.md)).
 * **No autonomous action.** Model outputs never advance or close a ticket lifecycle state; only a human reviewer does.
 * **No AI in reporting & no SSE notifications in v1 MVP.** Deferred/cut per [ADR-0008](../decisions/0008-analytics-is-not-ai.md)
   and [ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md).

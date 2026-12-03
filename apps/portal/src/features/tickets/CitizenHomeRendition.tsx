@@ -1,0 +1,181 @@
+'use client';
+
+import { formatNumber } from '@ccs/core/i18n';
+import type { TicketSummary } from '@ccs/core/schemas';
+import type { Locale } from '@ccs/core/types';
+import {
+  AppButton,
+  AppCard,
+  AppEmptyState,
+  AppErrorBanner,
+  AppIcon,
+  AppPageHeader,
+  AppStatCard,
+  AppText,
+} from '@ccs/ui/adaptive';
+import Link from 'next/link';
+import { getPortalCopy } from '../../shared/messages';
+import classes from './CitizenTickets.module.css';
+import { TicketRowComponent } from './TicketRowComponent';
+
+export type CitizenHomeOutcome =
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'error'; readonly message: string }
+  | { readonly kind: 'ready'; readonly tickets: readonly TicketSummary[] };
+
+export interface CitizenHomeRenditionProps {
+  readonly locale: Locale;
+  readonly citizenName?: string | undefined;
+  readonly outcome: CitizenHomeOutcome;
+  readonly onRetry: () => void;
+}
+
+function isActiveStatus(status: TicketSummary['status']): boolean {
+  return (
+    status === 'Received' ||
+    status === 'Pending' ||
+    status === 'Approved' ||
+    status === 'In Progress' ||
+    status === 'Verifying'
+  );
+}
+
+export function CitizenHomeRendition({
+  locale,
+  citizenName,
+  outcome,
+  onRetry,
+}: CitizenHomeRenditionProps) {
+  const copy = getPortalCopy(locale);
+
+  const greetingTitle = citizenName
+    ? `${copy.citizenHomeGreeting} — ${citizenName}`
+    : copy.citizenHomeGreeting;
+
+  if (outcome.kind === 'unauthenticated') {
+    return (
+      <div className={classes['root']}>
+        <AppPageHeader
+          title={copy.citizenHomeGreeting}
+          subtitle={copy.citizenHomeSubtitle}
+          icon="clipboardList"
+        />
+        <AppEmptyState
+          icon="user"
+          title={copy.authRequiredTitle}
+          description={copy.authRequiredBody}
+          action={
+            <Link href="/login" className={classes['linkButton']}>
+              <AppButton variant="primary" size="sm">
+                {copy.navLogin}
+              </AppButton>
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
+  const tickets = outcome.kind === 'ready' ? outcome.tickets : [];
+  const totalCount = tickets.length;
+  const activeCount = tickets.filter((ticket) => isActiveStatus(ticket.status)).length;
+  const completedCount = tickets.filter((ticket) => ticket.status === 'Done').length;
+  const isLoading = outcome.kind === 'loading';
+
+  return (
+    <div className={classes['root']}>
+      <AppPageHeader
+        title={greetingTitle}
+        subtitle={copy.citizenHomeSubtitle}
+        icon="clipboardList"
+        actions={
+          <Link href="/submit" className={classes['linkButton']}>
+            <AppButton variant="primary" leftSection={<AppIcon name="plus" size={16} />}>
+              {copy.navSubmit}
+            </AppButton>
+          </Link>
+        }
+      />
+
+      <div className={classes['statsGrid']}>
+        <AppStatCard
+          label={copy.statTotalLabel}
+          value={formatNumber(totalCount, locale)}
+          icon="clipboardList"
+          tone="info"
+          loading={isLoading}
+        />
+        <AppStatCard
+          label={copy.statActiveLabel}
+          value={formatNumber(activeCount, locale)}
+          icon="clock"
+          tone="warning"
+          loading={isLoading}
+        />
+        <AppStatCard
+          label={copy.statCompletedLabel}
+          value={formatNumber(completedCount, locale)}
+          icon="checkCircle"
+          tone="success"
+          loading={isLoading}
+        />
+      </div>
+
+      <AppCard
+        title={copy.recentTicketsTitle}
+        icon="fileText"
+        actions={
+          <Link href="/tickets" className={classes['backLink']}>
+            {copy.viewAllTickets}
+          </Link>
+        }
+      >
+        {outcome.kind === 'error' ? (
+          <AppErrorBanner
+            tone="danger"
+            message={outcome.message}
+            retryLabel={copy.retryLabel}
+            onRetry={onRetry}
+          />
+        ) : null}
+
+        {outcome.kind === 'loading' ? (
+          <div className={classes['skeletonStack']}>
+            <AppText loading skeletonHeight={84} skeletonWidth="100%" />
+            <AppText loading skeletonHeight={84} skeletonWidth="100%" />
+          </div>
+        ) : null}
+
+        {outcome.kind === 'ready' && tickets.length === 0 ? (
+          <AppEmptyState
+            icon="inbox"
+            title={copy.emptyTicketsTitle}
+            description={copy.emptyTicketsBody}
+            action={
+              <Link href="/submit" className={classes['linkButton']}>
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  leftSection={<AppIcon name="plus" size={14} />}
+                >
+                  {copy.navSubmit}
+                </AppButton>
+              </Link>
+            }
+          />
+        ) : null}
+
+        {outcome.kind === 'ready' && tickets.length > 0 ? (
+          <ul className={classes['ticketList']}>
+            {tickets.slice(0, 5).map((ticket) => (
+              <li key={ticket.ticket_id}>
+                <TicketRowComponent ticket={ticket} locale={locale} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </AppCard>
+    </div>
+  );
+}

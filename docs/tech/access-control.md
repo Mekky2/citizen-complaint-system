@@ -5,9 +5,9 @@
 
 ## Roles
 
-Staff accounts live in **Supabase Auth** (`auth.users`) paired `1:1` with a seeded **`user_profile`** table holding
-`role`, `department_id`, `team_id`, and `is_active` ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
-Public registration is disabled. Super Admin account-management UI (`SUP-01`–`SUP-03`) is deferred to v1.1
+Staff accounts live in **Supabase Auth** (`auth.users`) paired `1:1` with a seeded **`user_profile`** table managed by
+Alembic migrations in `apps/backend/alembic/` (`database/` removed), holding `role`, `department_id`, `team_id`, and
+`is_active` ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)). Public registration is disabled. Super Admin account-management UI (`SUP-01`–`SUP-03`) is deferred to v1.1
 ([ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md)); v1 MVP seeds staff accounts directly.
 
 | Role | Scope | May | May not |
@@ -22,14 +22,16 @@ Public registration is disabled. Super Admin account-management UI (`SUP-01`–`
 
 ## Authentication and CORS
 
-Because `client-web` and `admin-web` run as two separate Next.js applications alongside FastAPI:
+Because `apps/portal/` and `apps/admin/` run as two separate Next.js 16 applications alongside `apps/backend/` (FastAPI):
 
-* `admin-web` signs users in with **Supabase Auth** and attaches `Authorization: Bearer <access_token>` to every staff
-  API request.
-* FastAPI verifies the JWT signature and expiry using the Supabase JWT secret, checks `user_profile.is_active`, and
-  injects the resolved staff context into route handlers.
-* FastAPI configures `CORSMiddleware` with an explicit origin allowlist (`client-web` and `admin-web` localhost URLs,
-  or Railway origins in production) rather than `*` with credentials.
+* `apps/admin/` initializes Supabase Auth via `@ccs/core` using `NEXT_PUBLIC_SUPABASE_URL` and
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_...` — never legacy `anon` keys), signs users in, and
+  attaches `Authorization: Bearer <access_token>` to every staff API request.
+* `apps/backend/` verifies the JWT signature and expiry using `SUPABASE_JWT_SECRET`, checks `user_profile.is_active`,
+  resolves staff context in the Service/Repository layer, and holds `SUPABASE_SECRET_KEY` (`sb_secret_...` — never legacy
+  `service_role` keys) for privileged backend Supabase calls.
+* `apps/backend/` configures `CORSMiddleware` with an explicit origin allowlist (`apps/portal/` at `:3000` and
+  `apps/admin/` at `:3001` locally, or Railway origins in production) rather than `*` with credentials.
 * Custom `argon2id` password hashing, `HttpOnly` session cookies, and custom-header CSRF middleware are not needed with
   Bearer-token auth ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
 
@@ -63,5 +65,6 @@ timestamps.
 
 ## Audit log
 
-One append-only `audit_log` table written explicitly in FastAPI's service layer **inside the same transaction** as every
-lifecycle state change: `actor_id` (or `system`), `ticket_id`, `from_status`, `to_status`, `note`, `created_at`.
+One append-only `audit_log` table (created in `apps/backend/alembic/`) written explicitly in `apps/backend/`'s service
+layer **inside the same transaction** as every lifecycle state change: `actor_id` (or `system`), `ticket_id`,
+`from_status`, `to_status`, `note`, `created_at`.

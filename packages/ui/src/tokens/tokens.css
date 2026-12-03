@@ -1,0 +1,126 @@
+/* Semantic role-named tokens consumed by theme.ts and *.module.css.
+ * Must reference values.css custom properties only.
+ */
+:root {
+  /* Surfaces */
+  --ccs-surface-canvas: var(--ccs-raw-canvas);
+  --ccs-surface-elevated: var(--ccs-raw-elevated);
+  --ccs-surface-muted: var(--ccs-raw-tertiary);
+  --ccs-surface-sunken: var(--ccs-raw-tertiary);
+  --ccs-surface-row-alt: var(--ccs-raw-surface-row-alt);
+  --ccs-surface-row-hover: var(--ccs-raw-surface-row-hover);
+  --ccs-surface-brand-soft: var(--ccs-raw-primary-soft);
+
+  /* Text */
+  --ccs-text-primary: var(--ccs-raw-neutral-dark);
+  --ccs-text-muted: var(--ccs-raw-neutral-muted);
+  --ccs-text-on-brand: var(--ccs-raw-white);
+  --ccs-text-brand: var(--ccs-raw-primary);
+
+  /* Borders & Focus */
+  --ccs-border-subtle: var(--ccs-raw-border);
+  --ccs-border-strong: var(--ccs-raw-border-strong);
+  --ccs-border-secondary: var(--ccs-raw-secondary);
+  --ccs-border-danger: var(--ccs-raw-critical);
+  --ccs-border-width-thin: var(--ccs-raw-border-thin);
+  --ccs-border-width-medium: var(--ccs-raw-border-medium);
+  --ccs-border-width-focus: var(--ccs-raw-border-focus);
+  --ccs-ring-focus: var(--ccs-raw-ring-focus);
+
+  /* Brand & Interactive Actions */
+  --ccs-brand-primary: var(--ccs-raw-primary);
+  --ccs-brand-primary-deep: var(--ccs-raw-primary-deep);
+  --ccs-brand-primary-hover: var(--ccs-raw-primary-hover);
+  --ccs-brand-primary-active: var(--ccs-raw-primary-active);
+  --ccs-brand-primary-tint: var(--ccs-raw-primary-tint);
+  --ccs-brand-secondary: var(--ccs-raw-secondary);
+  --ccs-brand-secondary-hover-bg: var(--ccs-raw-secondary-hover-bg);
+
+  --ccs-action-danger-bg: var(--ccs-raw-critical-tint);
+  --ccs-action-danger-fg: var(--ccs-raw-critical);
+  --ccs-action-danger-border: var(--ccs-raw-critical);
+  --ccs-action-danger-hover-bg: var(--ccs-raw-critical-bg);
+
+  /* Mantine Scale Shades */
+  --ccs-teal-0: var(--ccs-raw-teal-0);
+  --ccs-teal-1: var(--ccs-raw-teal-1);
+  --ccs-teal-2: var(--ccs-raw-teal-2);
+  --ccs-teal-3: var(--ccs-raw-teal-3);
+  --ccs-teal-4: var(--ccs-raw-teal-4);
+  --ccs-teal-5: var(--ccs-raw-teal-5);
+  --ccs-teal-6: var(--ccs-raw-teal-6);
+  --ccs-teal-7: var(--ccs-raw-teal-7);
+  --ccs-teal-8: var(--ccs-raw-teal-8);
+  --ccs-teal-9: var(--ccs-raw-teal-9);
+
+  /* Status Tones */
+  --ccs-status-neutral-bg: var(--ccs-raw-neutral-pill-bg);
+  --ccs-status-neutral-fg: var(--ccs-raw-neutral-dark);
+  --ccs-status-neutral-dot: var(--ccs-raw-neutral-muted);
+  --ccs-status-neutral-border: var(--ccs-raw-border);
+
+  --ccs-status-info-bg: var(--ccs-raw-sage-bg);
+  --ccs-status-info-fg: var(--ccs-raw-sage-fg);
+  --ccs-status-info-dot: var(--ccs-raw-sage);
+  --ccs-status-info-border: var(--ccs-raw-sage-border);
+
+  --ccs-status-warning-bg: var(--ccs-raw-amber-bg);
+  --ccs-status-warning-fg: var(--ccs-raw-amber-fg);
+  --ccs-status-warning-dot: var(--ccs-raw-amber);
+  --ccs-status-warning-border: var(--ccs-raw-amber-border);
+
+  --ccs-status-danger-bg: var(--ccs-raw-critical-bg);
+  --ccs-status-danger-fg: var(--ccs-raw-critical-fg);
+  --ccs-status-danger-dot: var(--ccs-raw-critical);
+  --ccs-status-danger-border: var(--ccs-raw-critical-border);
+
+  --ccs-status-critical-bg: var(--ccs-raw-critical-bg);
+  --ccs-status-critical-fg: var(--ccs-raw-critical-fg);
+
+  --ccs-status-success-bg: var(--ccs-raw-resolved-bg);
+  --ccs-status-success-fg: var(--ccs-raw-resolved-fg);
+  --ccs-status-success-dot: var(--ccs-raw-resolved);
+  --ccs-status-success-border: var(--ccs-raw-resolved-border);
+
+  /* Typography */
+  --ccs-font-sans: var(--ccs-raw-font-sans);
+  --ccs-font-mono: var(--ccs-raw-font-mono);
+  --ccs-fs-xs: var(--ccs-raw-fs-xs);
+  --ccs-fs-sm: var(--ccs-raw-fs-sm);
+  --ccs-fs-md: var(--ccs-raw-fs-md);
+  --ccs-fs-lg: var(--ccs-raw-fs-lg);
+  --ccs-fs-xl: var(--ccs-raw-fs-xl);
+  --ccs-fs-h3: var(--ccs-raw-fs-h3);
+  --ccs-fs-h2: var(--ccs-raw-fs-h2);
+  --ccs-fs-h1: var(--ccs-raw-fs-h1);
+  --ccs-lh-tight: var(--ccs-raw-lh-tight);
+  --ccs-lh-base: var(--ccs-raw-lh-base);
+  --ccs-lh-relaxed: var(--ccs-raw-lh-relaxed);
+
+  /* Radii & Spacing */
+  --ccs-radius-sm: var(--ccs-raw-radius-sm);
+  --ccs-radius-control: var(--ccs-raw-radius-control);
+  --ccs-radius-card: var(--ccs-raw-radius-md);
+  --ccs-radius-panel: var(--ccs-raw-radius-lg);
+  --ccs-radius-xl: var(--ccs-raw-radius-xl);
+  --ccs-radius-pill: var(--ccs-raw-radius-pill);
+
+  --ccs-space-2xs: var(--ccs-raw-space-2xs);
+  --ccs-space-xs: var(--ccs-raw-space-xs);
+  --ccs-space-sm: var(--ccs-raw-space-sm);
+  --ccs-space-control-x: var(--ccs-raw-space-control-x);
+  --ccs-space-md: var(--ccs-raw-space-md);
+  --ccs-space-lg: var(--ccs-raw-space-lg);
+  --ccs-space-xl: var(--ccs-raw-space-xl);
+  --ccs-gutter: var(--ccs-raw-gutter);
+  --ccs-margin: var(--ccs-raw-margin);
+
+  /* Sizes & Elevation */
+  --ccs-control-height: var(--ccs-raw-control-height);
+  --ccs-table-row-height: var(--ccs-raw-table-row-height);
+  --ccs-dot-size: var(--ccs-raw-dot-size);
+  --ccs-dropzone-min-height: var(--ccs-raw-dropzone-min-height);
+  --ccs-elevation-card: var(--ccs-raw-shadow-none);
+  --ccs-elevation-popover: var(--ccs-raw-shadow-level2);
+  --ccs-elevation-modal: var(--ccs-raw-shadow-level3);
+}

@@ -1,0 +1,77 @@
+.root {
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.searchForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ccs-space-sm);
+}
+
+.searchInputWrap {
+  flex: 1;
+  min-inline-size: 14rem;
+}
+
+.resultHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+  padding-block-end: var(--ccs-space-md);
+  border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}
+
+.ticketIdRow {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.ticketCode {
+  font-family: var(--ccs-font-mono);
+  font-size: var(--ccs-fs-h3);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ccs-text-brand);
+}
+
+.resultStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--ccs-space-md);
+  margin: 0;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-2xs);
+  padding: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.metaLabel {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+}
+
+.metaValue {
+  margin: 0;
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  color: var(--ccs-text-primary);
+}

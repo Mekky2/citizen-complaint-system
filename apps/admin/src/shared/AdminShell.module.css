@@ -1,0 +1,133 @@
+.shell {
+  min-block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ccs-surface-canvas);
+  color: var(--ccs-text-primary);
+}
+
+.topbar {
+  background-color: var(--ccs-surface-elevated);
+  border-block-end: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  padding-inline: var(--ccs-margin);
+  padding-block: var(--ccs-space-sm);
+}
+
+.topbarInner {
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-md);
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.brandIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ccs-control-height);
+  block-size: var(--ccs-control-height);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-brand-primary);
+  color: var(--ccs-text-on-brand);
+  flex-shrink: 0;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+}
+
+.brandTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-lg);
+  font-weight: 700;
+  line-height: var(--ccs-lh-tight);
+  color: var(--ccs-text-primary);
+}
+
+.brandSubtitle {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  flex-wrap: wrap;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  padding-inline: var(--ccs-space-control-x);
+  padding-block: var(--ccs-space-xs);
+  min-block-size: var(--ccs-control-height);
+  border-radius: var(--ccs-radius-control);
+  font-size: var(--ccs-fs-md);
+  font-weight: 600;
+  color: var(--ccs-text-primary);
+  text-decoration: none;
+  border: var(--ccs-border-width-thin) solid transparent;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.navLink:hover {
+  background-color: var(--ccs-surface-row-hover);
+}
+
+.navLinkActive {
+  background-color: var(--ccs-surface-brand-soft);
+  color: var(--ccs-text-brand);
+  border-color: var(--ccs-border-subtle);
+}
+
+.accountArea {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+  flex-wrap: wrap;
+}
+
+.profileMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: end;
+}
+
+.profileName {
+  font-size: var(--ccs-fs-sm);
+  font-weight: 600;
+  color: var(--ccs-text-primary);
+}
+
+.profileRole {
+  font-size: var(--ccs-fs-xs);
+  color: var(--ccs-text-muted);
+}
+
+.main {
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 90rem;
+  margin-inline: auto;
+  padding-inline: var(--ccs-margin);
+  padding-block: var(--ccs-space-lg);
+}
+
+.offlineNotice {
+  margin-block-end: var(--ccs-space-md);
+}

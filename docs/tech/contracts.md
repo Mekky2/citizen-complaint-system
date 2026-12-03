@@ -7,7 +7,7 @@
 
 ## Citizen → backend: `POST /complaints`
 
-`multipart/form-data` is *not* used; optional photos are uploaded directly from `client-web` to the Supabase Local
+`multipart/form-data` is *not* used; optional photos are uploaded directly from `apps/portal` to the Supabase Local
 Storage `complaints` bucket and referenced by `object_key`.
 
 ```json
@@ -123,10 +123,10 @@ Authenticated with a static shared secret header (`X-Worker-Secret`).
 | `POST /internal/jobs/{id}/result` | Submit success or failure payload above. |
 | `POST /internal/jobs/{id}/fail` | Report unhandled exception immediately so retry does not wait for lease expiry. |
 
-## Staff API conventions (`admin-web` ↔ backend)
+## Staff API conventions (`apps/admin` ↔ `apps/backend`)
 
 * Authentication uses `Authorization: Bearer <supabase_access_token>` verified by FastAPI against Supabase Auth's JWT
   secret ([access-control.md](access-control.md#authentication-and-cors)).
-* FastAPI enables `CORSMiddleware` for the configured `client-web` and `admin-web` origins.
+* FastAPI enables `CORSMiddleware` for the configured `apps/portal` and `apps/admin` origins.
 * Staff list endpoints filter by lifecycle `status` and `severity` and are always scoped server-side to the caller's
   `department_id` or `team_id` from `user_profile`.

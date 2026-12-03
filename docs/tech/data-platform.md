@@ -4,12 +4,13 @@
 > migrations, and file storage. What the schema *means* is in [ticket-workflow.md](ticket-workflow.md) and
 > [taxonomy.md](taxonomy.md); how it runs is [deployment.md](deployment.md).
 
-The v1 platform is **Supabase Local** running in Docker (`supabase start`), providing PostgreSQL, Auth, and Storage
-with zero cloud setup ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
+The v1 platform is **Supabase Local** running in Docker (`bunx supabase start --agent no`), providing PostgreSQL, Auth,
+and Storage with zero cloud setup ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
 
 ## Entities
 
-All application tables live in PostgreSQL and are created by Alembic migrations in `backend/`:
+All application tables live in PostgreSQL in strict **Third Normal Form (3NF)** and are created exclusively by Alembic
+migrations in `apps/backend/alembic/` (no separate `database/` folder exists):
 
 | Table | Holds | Notes |
 |---|---|---|
@@ -27,16 +28,21 @@ in v1 MVP ([ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md)).
 
 ## Connection discipline
 
-* **Only `backend` opens database connections.** The `agents` worker holds no database credential and communicates via
-  `/internal/jobs/*` ([ADR-0004](../decisions/0004-async-analysis-with-a-postgres-job-queue.md)).
-* **No browser-to-Postgres queries.** Frontends do not use the Supabase PostgREST Data API for application tables.
+* **Only `apps/backend/` opens database connections.** The `packages/agents/` worker holds no database credential and
+  communicates via `/internal/jobs/*` ([ADR-0004](../decisions/0004-async-analysis-with-a-postgres-job-queue.md)).
+* **No browser-to-Postgres queries.** Frontends (`apps/portal/`, `apps/admin/`, `@ccs/core`) do not use the Supabase
+  PostgREST Data API (`[api] enabled = false` in `supabase/config.toml`).
+* **Modern Supabase keys only.** Retrieve Publishable (`sb_publishable_...`) and Secret (`sb_secret_...`) keys via
+  `bunx supabase status --agent no -o env`. `apps/backend/` holds `SUPABASE_SECRET_KEY`; frontends hold only
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Never use legacy `anon` or `service_role` keys.
 * Transactions stay short — claim, write, release — and never stay open across Groq LLM calls.
 
 ## Migrations & seeding
 
-Alembic migrations live in `backend/alembic/` and apply cleanly against a fresh `supabase start` instance. Seed scripts
-populate the 4 departments, 16 categories ([taxonomy.md](taxonomy.md)), sample maintenance teams, and demo staff
-accounts in Supabase Auth + `user_profile`.
+Alembic migrations live solely in `apps/backend/alembic/` (`database/` is removed) and apply cleanly against a fresh
+`bunx supabase start --agent no` instance. Seed scripts (`supabase/seed.sql` and idempotent Alembic seeds) populate the
+4 departments, 16 categories ([taxonomy.md](taxonomy.md)), sample maintenance teams, and demo staff accounts in
+Supabase Auth + `user_profile`.
 
 ## Attachments (Storage)
 
@@ -45,8 +51,8 @@ Direct browser uploads to Supabase Local Storage buckets keep binary traffic off
 
 | Bucket | Who uploads | Bucket-level constraints | API-level constraints |
 |---|---|---|---|
-| `complaints` | Anonymous citizens (`client-web`) | `image/jpeg`, `image/png`, max 5 MB per file | Max 5 keys per complaint validated in `POST /complaints` |
-| `proofs` | Authenticated maintenance crew (`admin-web`) | `image/jpeg`, `image/png`, max 5 MB per file | At least 1 proof item (photo or report text) required on `In Progress → Verifying` |
+| `complaints` | Anonymous citizens (`apps/portal/`) | Private bucket (`public = false`); size/MIME configured in `supabase/config.toml` | `image/jpeg`, `image/png`, max 5 MB per file; max 5 keys per complaint validated in `POST /complaints` |
+| `proofs` | Authenticated maintenance crew (`apps/admin/`) | Private bucket (`public = false`); size/MIME configured in `supabase/config.toml` | `image/jpeg`, `image/png`, max 5 MB per file; at least 1 proof item (photo or report text) required on `In Progress → Verifying` |
 
 * Object keys are client-generated UUID paths (`complaints/<uuid>.jpg`, `proofs/<uuid>.jpg`) for the local demo.
 * Server-minted signed upload URLs, private-bucket signed read URLs, and ingest recompression are deferred until

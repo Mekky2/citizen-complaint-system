@@ -1,0 +1,38 @@
+{
+  "name": "@ccs/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./base": "./src/base/index.ts",
+    "./adaptive": "./src/adaptive/index.ts",
+    "./providers": "./src/providers/index.ts",
+    "./tokens": "./src/tokens/index.ts",
+    "./styles.css": "./src/tokens/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ccs/core": "workspace:*",
+    "@mantine/core": "^9.8.3",
+    "@mantine/dropzone": "^9.8.3",
+    "@mantine/form": "^9.8.3",
+    "@mantine/hooks": "^9.8.3",
+    "@mantine/notifications": "^9.8.3",
+    "lucide-react": "^1.86.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
+

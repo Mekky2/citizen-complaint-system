@@ -1,0 +1,141 @@
+'use client';
+
+import { maskNationalId } from '@ccs/core/i18n';
+import type { Locale } from '@ccs/core/types';
+import {
+  AppBidiText,
+  AppButton,
+  AppCard,
+  AppEmptyState,
+  AppErrorBanner,
+  AppIcon,
+  AppPageHeader,
+  AppText,
+} from '@ccs/ui/adaptive';
+import Link from 'next/link';
+import type { CitizenProfile } from '../../lib/schemas';
+import { getPortalCopy } from '../../shared/messages';
+import classes from './CitizenProfile.module.css';
+
+export type ProfileOutcome =
+  | { readonly kind: 'unauthenticated' }
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'error'; readonly message: string }
+  | { readonly kind: 'ready'; readonly profile: CitizenProfile };
+
+export interface CitizenProfileRenditionProps {
+  readonly locale: Locale;
+  readonly outcome: ProfileOutcome;
+  readonly onRetry: () => void;
+}
+
+export function CitizenProfileRendition({
+  locale,
+  outcome,
+  onRetry,
+}: CitizenProfileRenditionProps) {
+  const copy = getPortalCopy(locale);
+
+  return (
+    <div className={classes['root']}>
+      <AppPageHeader title={copy.profileTitle} subtitle={copy.profileSubtitle} icon="user" />
+
+      {outcome.kind === 'unauthenticated' ? (
+        <AppEmptyState
+          icon="user"
+          title={copy.authRequiredTitle}
+          description={copy.authRequiredBody}
+          action={
+            <Link href="/login" className={classes['linkButton']}>
+              <AppButton variant="primary" size="sm">
+                {copy.navLogin}
+              </AppButton>
+            </Link>
+          }
+        />
+      ) : null}
+
+      {outcome.kind === 'error' ? (
+        <AppErrorBanner
+          tone="danger"
+          message={outcome.message}
+          retryLabel={copy.retryLabel}
+          onRetry={onRetry}
+        />
+      ) : null}
+
+      {outcome.kind === 'loading' ? (
+        <AppCard title={copy.profileCardTitle} icon="user">
+          <div className={classes['skeletonGrid']}>
+            <AppText loading skeletonHeight={54} skeletonWidth="100%" />
+            <AppText loading skeletonHeight={54} skeletonWidth="100%" />
+            <AppText loading skeletonHeight={54} skeletonWidth="100%" />
+            <AppText loading skeletonHeight={54} skeletonWidth="100%" />
+          </div>
+        </AppCard>
+      ) : null}
+
+      {outcome.kind === 'ready' ? (
+        <>
+          <AppCard title={copy.profileCardTitle} icon="user">
+            <dl className={classes['fieldGrid']}>
+              <div className={classes['fieldItem']}>
+                <dt className={classes['fieldHeader']}>
+                  <AppIcon name="user" size={14} />
+                  <span>{copy.citizenNameLabel}</span>
+                </dt>
+                <dd className={classes['fieldValue']}>
+                  <AppBidiText>{outcome.profile.name}</AppBidiText>
+                </dd>
+              </div>
+
+              <div className={classes['fieldItem']}>
+                <dt className={classes['fieldHeader']}>
+                  <AppIcon name="shieldAlert" size={14} />
+                  <span>{copy.profileAccountType}</span>
+                </dt>
+                <dd className={classes['fieldValue']}>{copy.profileCitizenRole}</dd>
+              </div>
+
+              <div className={classes['fieldItem']}>
+                <dt className={classes['fieldHeader']}>
+                  <AppIcon name="info" size={14} />
+                  <span>{copy.registerPhoneLabel}</span>
+                </dt>
+                <dd className={classes['fieldValue']} dir="ltr">
+                  {outcome.profile.phone ?? copy.notProvided}
+                </dd>
+              </div>
+
+              <div className={classes['fieldItem']}>
+                <dt className={classes['fieldHeader']}>
+                  <AppIcon name="info" size={14} />
+                  <span>{copy.registerEmailLabel}</span>
+                </dt>
+                <dd className={classes['fieldValue']} dir="ltr">
+                  {outcome.profile.email ?? copy.notProvided}
+                </dd>
+              </div>
+
+              {outcome.profile.national_id ? (
+                <div className={classes['fieldItem']}>
+                  <dt className={classes['fieldHeader']}>
+                    <AppIcon name="fileText" size={14} />
+                    <span>{copy.nationalIdLabel}</span>
+                  </dt>
+                  <dd className={classes['fieldValue']} dir="ltr">
+                    {maskNationalId(outcome.profile.national_id)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          </AppCard>
+
+          <AppText size="xs" tone="muted">
+            {copy.profileReadOnlyNote}
+          </AppText>
+        </>
+      ) : null}
+    </div>
+  );
+}

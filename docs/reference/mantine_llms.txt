@@ -1,6 +1,6 @@
 # Mantine UI (Latest) - Project LLM Reference
 
-Use these standalone Markdown documentation links whenever implementing or reviewing UI components in `client-web/` (Next.js, Arabic RTL) or `admin-web/` (Next.js, English LTR).
+Use these standalone Markdown documentation links whenever implementing or reviewing UI components in `packages/ui/` (`@ccs/ui`), `apps/portal/` (Next.js 16, Arabic RTL), or `apps/admin/` (Next.js 16, English LTR). See [../tech/frontend-ui-architecture.md](../tech/frontend-ui-architecture.md) and [../decisions/0014-shared-core-ui-mantine-effect-zod-biome.md](../decisions/0014-shared-core-ui-mantine-effect-zod-biome.md).
 
 ## Setup, Next.js & RTL (Read First)
 
@@ -19,7 +19,7 @@ Use these standalone Markdown documentation links whenever implementing or revie
 - [How can I load fonts in Next.js?](https://mantine.dev/llms/q-next-load-fonts.md): Load custom fonts in Next.js with CSS and `next/font`
 - [Why do I see color scheme flickering on page load?](https://mantine.dev/llms/q-color-scheme-flickering.md): Proper usage of `ColorSchemeScript`
 
-## Layout & Navigation (`AppShell`, `admin-web` & `client-web`)
+## Layout & Navigation (`AppShell`, `packages/ui/`, `apps/admin/` & `apps/portal/`)
 
 - [AppShell](https://mantine.dev/llms/core-app-shell.md): Responsive shell with header and navbar
 - [Container](https://mantine.dev/llms/core-container.md): Center content with padding and max-width

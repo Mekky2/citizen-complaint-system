@@ -1,0 +1,68 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.mapFrame {
+  overflow: hidden;
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+  block-size: var(--ccs-map-height, 20rem);
+}
+
+.mapCanvas {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.skeleton {
+  display: grid;
+  place-items: center;
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) dashed var(--ccs-border-strong);
+  background-color: var(--ccs-surface-sunken);
+  block-size: var(--ccs-map-height, 20rem);
+  color: var(--ccs-text-muted);
+}
+
+.pinMarker {
+  background: transparent;
+  border: 0;
+}
+
+.pinMarkerDot {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-brand-primary);
+  border: var(--ccs-border-width-focus) solid var(--ccs-surface-elevated);
+  box-shadow: var(--ccs-elevation-popover);
+}
+
+.accuracyCircle {
+  stroke: var(--ccs-brand-primary);
+  fill: var(--ccs-brand-primary);
+  fill-opacity: 0.14;
+}
+
+.coordsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ccs-space-sm);
+}
+
+.coordsInputWrap {
+  flex: 1;
+  min-inline-size: 13rem;
+}

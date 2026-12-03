@@ -1,0 +1,106 @@
+'use client';
+
+import type { Locale } from '@ccs/core/types';
+import {
+  AppButton,
+  AppCard,
+  AppErrorBanner,
+  AppIcon,
+  AppPageHeader,
+  AppPasswordInput,
+  AppText,
+  AppTextInput,
+} from '@ccs/ui/adaptive';
+import Link from 'next/link';
+import type { FormEvent } from 'react';
+import { getPortalCopy } from '../../shared/messages';
+import classes from './AuthForm.module.css';
+
+export interface CitizenLoginRenditionProps {
+  readonly locale: Locale;
+  readonly identifier: string;
+  readonly password: string;
+  readonly identifierError?: string | undefined;
+  readonly passwordError?: string | undefined;
+  readonly submitError?: string | undefined;
+  readonly submitting: boolean;
+  readonly disabled: boolean;
+  readonly onIdentifierChange: (value: string) => void;
+  readonly onPasswordChange: (value: string) => void;
+  readonly onSubmit: () => void;
+}
+
+export function CitizenLoginRendition({
+  locale,
+  identifier,
+  password,
+  identifierError,
+  passwordError,
+  submitError,
+  submitting,
+  disabled,
+  onIdentifierChange,
+  onPasswordChange,
+  onSubmit,
+}: CitizenLoginRenditionProps) {
+  const copy = getPortalCopy(locale);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    onSubmit();
+  };
+
+  return (
+    <div className={classes['frame']}>
+      <AppPageHeader title={copy.loginTitle} subtitle={copy.loginSubtitle} icon="user" />
+
+      <AppCard>
+        <form onSubmit={handleSubmit} className={classes['form']} noValidate>
+          <AppTextInput
+            label={copy.loginIdentifierLabel}
+            placeholder={copy.loginIdentifierPlaceholder}
+            value={identifier}
+            onChange={(event) => onIdentifierChange(event.currentTarget.value)}
+            dir="ltr"
+            autoComplete="username"
+            required
+            {...(identifierError !== undefined ? { error: identifierError } : {})}
+          />
+
+          <AppPasswordInput
+            label={copy.loginPasswordLabel}
+            value={password}
+            onChange={(event) => onPasswordChange(event.currentTarget.value)}
+            dir="ltr"
+            autoComplete="current-password"
+            required
+            {...(passwordError !== undefined ? { error: passwordError } : {})}
+          />
+
+          {submitError ? <AppErrorBanner tone="danger" message={submitError} /> : null}
+
+          <AppButton
+            type="submit"
+            variant="primary"
+            size="md"
+            fullWidth
+            loading={submitting}
+            disabled={disabled}
+            leftSection={<AppIcon name="user" size={16} />}
+          >
+            {submitting ? copy.loginBusy : copy.loginSubmit}
+          </AppButton>
+        </form>
+      </AppCard>
+
+      <div className={classes['footerRow']}>
+        <AppText size="sm" tone="muted">
+          {copy.loginFooterPrompt}
+        </AppText>
+        <Link href="/register" className={classes['footerLink']}>
+          {copy.navRegister}
+        </Link>
+      </div>
+    </div>
+  );
+}

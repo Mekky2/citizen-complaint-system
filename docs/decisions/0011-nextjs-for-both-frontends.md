@@ -1,6 +1,6 @@
 # 0011 — Next.js for both frontends (drop SolidStart)
 
-- **Status:** Accepted — supersedes the UI-framework split in [0002](0002-four-part-code-structure.md)
+- **Status:** Accepted — supersedes the UI-framework split in [0002](0002-four-part-code-structure.md); directory names and Tailwind assumption **superseded by [0014](0014-shared-core-ui-mantine-effect-zod-biome.md)**
 - **Date:** 2026-12-03
 - **Plan reference:** Phase 0, task 0.1
 
@@ -23,7 +23,7 @@ Use **Next.js (latest)** for **both** `client-web/` and `admin-web/`, keeping th
 
 ## Consequences
 
-* One frontend framework, one Node toolchain, and uniform Tailwind / TypeScript conventions across both apps.
+* One frontend framework, one Bun/Turborepo toolchain, and uniform TypeScript conventions across both apps (directory paths moved to `apps/portal` and `apps/admin`, and styling shifted from Tailwind to Mantine 9 + CSS Modules behind `@ccs/ui` in [0014](0014-shared-core-ui-mantine-effect-zod-biome.md)).
 * Eliminates SolidStart's static-export limitations, sub-path rewrite traps, and [OQ-9](open-questions.md).
 * Both apps run independently on localhost during the demo (`client-web` and `admin-web`) and call FastAPI over CORS
   rather than relying on single-origin static bundle mounting ([0012](0012-supabase-local-and-auth-storage-boundaries.md)).

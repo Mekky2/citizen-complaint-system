@@ -1,0 +1,144 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--ccs-space-lg);
+  align-items: start;
+}
+
+@media (min-width: 62em) {
+  .formGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.fieldStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--ccs-space-md);
+}
+
+@media (min-width: 36em) {
+  .twoCol {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.nidStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  padding-block: var(--ccs-space-xs);
+  padding-inline: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-status-success-bg);
+  border: var(--ccs-border-width-thin) solid var(--ccs-status-success-border);
+}
+
+.attachmentList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--ccs-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attachmentItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+  padding: var(--ccs-space-xs);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+}
+
+.attachmentThumb {
+  inline-size: 100%;
+  block-size: 5.5rem;
+  object-fit: cover;
+  border-radius: var(--ccs-radius-sm);
+}
+
+.attachmentMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-xs);
+}
+
+.receiptWrap {
+  max-inline-size: 36rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-lg);
+}
+
+.receiptContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--ccs-space-md);
+}
+
+.receiptIcon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-status-success-bg);
+  color: var(--ccs-status-success-fg);
+}
+
+.ticketBox {
+  inline-size: 100%;
+  padding-block: var(--ccs-space-md);
+  padding-inline: var(--ccs-space-lg);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.ticketCode {
+  font-family: var(--ccs-font-mono);
+  font-size: var(--ccs-fs-h2);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--ccs-text-brand);
+}
+
+.receiptActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ccs-space-sm);
+}
+
+.linkButton {
+  text-decoration: none;
+}

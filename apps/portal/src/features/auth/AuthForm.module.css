@@ -1,0 +1,45 @@
+.frame {
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.nidStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  padding-block: var(--ccs-space-xs);
+  padding-inline: var(--ccs-space-sm);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-status-success-bg);
+  color: var(--ccs-status-success-fg);
+  border: var(--ccs-border-width-thin) solid var(--ccs-status-success-border);
+}
+
+.footerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ccs-space-xs);
+  padding-block-start: var(--ccs-space-xs);
+}
+
+.footerLink {
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+  color: var(--ccs-text-brand);
+  text-decoration: none;
+}
+
+.footerLink:hover {
+  text-decoration: underline;
+}

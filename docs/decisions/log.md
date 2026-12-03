@@ -26,17 +26,21 @@
 | D16 | Citizens have no accounts, ever in v1. The Ticket ID is the only handle. | Confirmed 2026-11-01 |
 | D17 | Maintenance teams are groups of individual accounts; a team is never a shared login. | Confirmed 2026-11-01 |
 | D18 | ~~Notifications are delivered by Server-Sent Events in v1.~~ **Deferred to v1.1** — manual refresh in v1 MVP. | Updated 2026-12-03 — [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
-| D19 | The portal (`client-web`) is Arabic-first right-to-left; the dashboard (`admin-web`) is English-only left-to-right and isolates foreign-direction content. | Confirmed 2026-11-01 · reaffirmed 2026-12-03 — [localization.md](../tech/localization.md) |
+| D19 | The portal (`apps/portal`) is Arabic-first right-to-left; the dashboard (`apps/admin`) is English-only left-to-right and isolates foreign-direction content. | Confirmed 2026-11-01 · reaffirmed 2026-12-03 — [localization.md](../tech/localization.md) |
 | D20 | Recommendations are always generated in English; categories and severities are stored as keys. | Confirmed 2026-11-01 · reaffirmed 2026-12-03 |
 | D21 | Names and national ID numbers are masked before **every** model call, including the synchronous one. | Confirmed 2026-11-01 |
 | D22 | National IDs are validated structurally using a 14-digit format and valid birth-date check (no mod-11 check-digit warning in v1); [CIT-05](../product/user-stories/citizen.md#cit-05) says "recorded", not "verified". | Updated 2026-12-03 — [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
 | D23 | Departments and categories are seeded database rows, not enumerations in code. | Confirmed 2026-11-01 |
-| **D24** | Both `client-web/` and `admin-web/` use **Next.js (latest)**; SolidStart is dropped. | Confirmed 2026-12-03 — [ADR-0011](0011-nextjs-for-both-frontends.md) |
+| **D24** | Both `apps/portal` (`@ccs/portal`) and `apps/admin` (`@ccs/admin`) use **Next.js 16**; SolidStart is dropped. | Confirmed 2026-12-03 — [ADR-0011](0011-nextjs-for-both-frontends.md), [ADR-0014](0014-shared-core-ui-mantine-effect-zod-biome.md) |
 | **D25** | Citizen location capture uses `react-leaflet` for pin coordinates (`lat`/`lon`) plus an optional manual address/landmark text field; no external reverse-geocoder in v1. | Confirmed 2026-12-03 — [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
 | **D26** | The v1 baseline taxonomy is locked at 4 departments × 4 categories (16 categories) in [taxonomy.md](../tech/taxonomy.md). | Confirmed 2026-12-03 |
 | **D27** | Groq model selection uses two env vars: `SYNC_MODEL` (fast model for sync check) and `PIPELINE_MODEL` (stronger model for async steps). | Confirmed 2026-12-03 — [ADR-0006](0006-langgraph-as-state-machine-not-agent-loop.md) |
 | **D28** | Staff roles, department scope, and team membership live in a seeded `user_profile` table (`1:1` with `auth.users.id`); Super Admin account CRUD UI is deferred to v1.1. | Confirmed 2026-12-03 — [ADR-0012](0012-supabase-local-and-auth-storage-boundaries.md), [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
-| **D29** | `admin-web` ships with exactly 3 views in v1 MVP (Department Queue with 4 KPI cards, Ticket Detail & Verification, Maintenance Tasks); dedicated analytics, live map, PDF/Excel exports, SLA gauges, and crew chat are out of scope. | Confirmed 2026-12-03 — [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
+| **D29** | `apps/admin` ships with exactly 3 views in v1 MVP (Department Queue with 4 KPI cards, Ticket Detail & Verification, Maintenance Tasks); dedicated analytics, live map, PDF/Excel exports, SLA gauges, and crew chat are out of scope. | Confirmed 2026-12-03 — [ADR-0013](0013-mvp-scope-trim-for-agent-focus.md) |
+| **D30** | Frontend monorepo uses Turbo (`^2.11.13`) + Bun (`1.4.4`) + Biome (`2.6.9`) replacing ESLint/oxlint/Prettier; shared code lives in `@ccs/core` and `@ccs/ui`. | Confirmed 2026-12-03 — [ADR-0014](0014-shared-core-ui-mantine-effect-zod-biome.md) |
+| **D31** | Zod v4 (`4.6.7`) handles boundary parsing/branding and Effect v4 (`4.2.0`) handles typed async workflows and `Data.TaggedError` channels via `decodeWithZod`. | Confirmed 2026-12-03 — [ADR-0014](0014-shared-core-ui-mantine-effect-zod-biome.md) |
+| **D32** | Mantine UI (`9.8.3`) + CSS Modules + logical CSS properties replace Tailwind; all `@mantine/*` and `lucide-react` imports are isolated behind `@ccs/ui/base`. | Confirmed 2026-12-03 — [ADR-0014](0014-shared-core-ui-mantine-effect-zod-biome.md) |
+| **D33** | `apps/backend` enforces Repository + Service Clean Architecture; legacy `database/` directory is removed in favor of `supabase/` + `apps/backend/alembic/`. | Confirmed 2026-12-03 — [ADR-0014](0014-shared-core-ui-mantine-effect-zod-biome.md) |
 
 ## Assumptions
 

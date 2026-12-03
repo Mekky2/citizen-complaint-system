@@ -1,6 +1,6 @@
 # 0002 — Four-part code structure
 
-- **Status:** Accepted (UI framework choice for `admin-web/` **superseded by [0011](0011-nextjs-for-both-frontends.md)** — both web apps now use Next.js)
+- **Status:** Accepted — **partially superseded by [0011](0011-nextjs-for-both-frontends.md)** (UI framework split) and **[0014](0014-shared-core-ui-mantine-effect-zod-biome.md)** (monorepo `apps/*` + `packages/*` layout and shared `@ccs/core` / `@ccs/ui` workspaces)
 - **Date:** 2026-11-01
 - **Plan reference:** Phase 0
 
@@ -28,8 +28,8 @@ Boundaries:
 * `agents` does not depend on `backend`, and holds **no database credential**. It reads its work from a claim response
   and writes its result to an internal endpoint ([0004](0004-async-analysis-with-a-postgres-job-queue.md)).
 * `client-web` and `admin-web` are independent applications with **no shared package and no shared framework**. They
-  duplicate a fetch wrapper and some formatting helpers by design.
-* `docs/` and the repository metadata stay at the top level; `infra/` is not a unit and its placeholder is removed.
+  duplicate a fetch wrapper and some formatting helpers by design. *(Superseded: renamed to `apps/portal` and `apps/admin`, sharing `@ccs/core` and `@ccs/ui` per [0014](0014-shared-core-ui-mantine-effect-zod-biome.md).)*
+* `docs/` and the repository metadata stay at the top level; `infra/` is not a unit and its placeholder is removed. *(Legacy `database/` is also removed in favor of `supabase/` + `apps/backend/alembic/` per [0014](0014-shared-core-ui-mantine-effect-zod-biome.md).)*
 
 ## Consequences
 

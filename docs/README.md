@@ -11,10 +11,10 @@ permission — link it. Restating it is how this set got duplicated once before.
 | Directory | Concern |
 |---|---|
 | [product/](product/README.md) | What the system is, who uses it, what v1 MVP delivers, and what is deferred |
-| [tech/](tech/README.md) | How it works: components, statuses, taxonomy, pipeline, contracts, data, access, localization, local run & Railway deploy |
-| [decisions/](decisions/README.md) | Why it is this way: architecture records (`0001`–`0013`), the running decision log, open questions |
+| [tech/](tech/README.md) | How it works: components, frontend stack/UI, statuses, taxonomy, pipeline, contracts, data, access, localization, local run & Railway deploy |
+| [decisions/](decisions/README.md) | Why it is this way: architecture records (`0001`–`0014`), the running decision log, open questions |
 | [plan.md](plan.md) | Delivery (v4.0 MVP): phases, tasks, milestones, risks, traceability |
-| [structure.md](structure.md) | The four units of code, their ownership, allowed dependencies |
+| [structure.md](structure.md) | Repository units (`apps/*`, `packages/*`), their ownership, allowed dependencies |
 
 ## Every document
 
@@ -28,18 +28,22 @@ permission — link it. Restating it is how this set got duplicated once before.
 | [structure.md](structure.md) | Which unit owns what, and what may depend on what |
 | [plan.md](plan.md) | Build order (Phases 0–9), task IDs, exit criteria, risks, story traceability |
 | [tech/architecture.md](tech/architecture.md) | Components, Mermaid flow diagram, and unit ownership |
+| [tech/frontend-typing-and-stack.md](tech/frontend-typing-and-stack.md) | Monorepo frontend toolchain (Turbo, Bun, Biome v2, Effect v4, Zod v4, strict TS) and `/typing` hardening rules |
+| [tech/frontend-ui-architecture.md](tech/frontend-ui-architecture.md) | Mantine 9 (`@ccs/ui`), `/pvc`, `/states`, and `/styling` (`build`) architecture |
 | [tech/ticket-workflow.md](tech/ticket-workflow.md) | **Status vocabulary and the state machine** — the only place either is defined |
 | [tech/taxonomy.md](tech/taxonomy.md) | **Locked 4 departments × 4 categories (16 total)** — single source of truth |
 | [tech/analysis-pipeline.md](tech/analysis-pipeline.md) | **Classification vocabulary**, steps, `SYNC_MODEL`/`PIPELINE_MODEL`, budgets, quota, privacy boundary |
 | [tech/contracts.md](tech/contracts.md) | Exact message shapes: submission, tracking, pipeline in/out, internal job endpoints, Bearer JWT staff API |
-| [tech/data-platform.md](tech/data-platform.md) | Supabase Local entities (`user_profile`, etc.), migrations, direct bucket uploads, durability |
+| [tech/data-platform.md](tech/data-platform.md) | Supabase Local entities (`user_profile`, etc.), `apps/backend/alembic/` migrations, direct bucket uploads, durability |
 | [tech/access-control.md](tech/access-control.md) | Roles, Supabase Auth Bearer JWT + CORS, department scoping, 14-digit National ID rules, Ticket IDs, audit log |
 | [tech/notifications.md](tech/notifications.md) | Deferred v1.1 SSE notification design (v1 MVP uses manual refresh) |
-| [tech/localization.md](tech/localization.md) | Arabic-first RTL portal, English LTR dashboard, mixed-direction rules, English model output |
-| [tech/deployment.md](tech/deployment.md) | Local-first demo (`Supabase Local` + Next.js + FastAPI + Worker), Railway production path, CI & testing |
-| [decisions/README.md](decisions/README.md) | Index of architecture records (`0001`–`0013`) and when to write one |
+| [tech/localization.md](tech/localization.md) | Arabic-first RTL `apps/portal/`, English LTR `apps/admin/`, `DirectionProvider`, `AppBidiText`, `@ccs/core/i18n`, English model output |
+| [tech/deployment.md](tech/deployment.md) | Local-first demo (`bunx supabase` + Turbo/Bun + FastAPI + Worker), Railway production path, CI & testing |
+| [decisions/README.md](decisions/README.md) | Index of architecture records (`0001`–`0014`) and when to write one |
+| [decisions/0014-shared-core-ui-mantine-effect-zod-biome.md](decisions/0014-shared-core-ui-mantine-effect-zod-biome.md) | Monorepo shared `@ccs/core` + `@ccs/ui`, Mantine 9, Effect v4, Zod v4, and Biome v2 |
 | [decisions/log.md](decisions/log.md) | D1…D29 rulings and A1…A13 assumptions |
 | [decisions/open-questions.md](decisions/open-questions.md) | Pre-production triggers (`OQ-3`, `OQ-4`, `OQ-7`, `OQ-8`) and resolved v1 questions |
+| [reference/mantine_llms.txt](reference/mantine_llms.txt) | Primary Mantine 9 Markdown documentation index for `apps/portal/`, `apps/admin/`, and `packages/ui/` |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Branching, commits, pull requests, Definition of Done, secrets |
 
 ## Working rules

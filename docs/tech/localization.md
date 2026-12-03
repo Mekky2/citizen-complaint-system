@@ -1,11 +1,12 @@
 # Localization
 
-> Language and text direction for both interfaces. This is a build-order decision, not a polish item: right-to-left
-> layout is cheap before the first component exists and expensive afterwards.
+> Language and text direction for `apps/portal/` and `apps/admin/`. Build-order decision, not polish: right-to-left
+> layout is cheap before the first component exists and expensive afterwards. See
+> [frontend-ui-architecture.md](frontend-ui-architecture.md) for Mantine 9 and `@ccs/ui` details.
 
 ## The two apps differ
 
-| | Citizen portal (`client-web`, Next.js) | Staff dashboard (`admin-web`, Next.js) |
+| | Citizen portal (`apps/portal/`, Next.js 16) | Staff dashboard (`apps/admin/`, Next.js 16) |
 |---|---|---|
 | Interface language | **Arabic first**, English toggle | English only |
 | Base direction | **Right-to-left** | Left-to-right |
@@ -18,23 +19,23 @@ the user must understand.
 
 ## Portal rules
 
-* `<html dir="rtl" lang="ar">` set from the chosen language on first paint, before hydration, so nothing renders in the
-  wrong direction and flips.
-* Layout uses **CSS logical properties only** — `margin-inline-start`, `padding-inline`, `border-inline-end`,
-  `text-align: start`, `inset-inline-*`. Physical properties (`left`, `right`, `ml-`, `pr-`) are treated as defects in
-  review, because they do not flip.
-* Every user-visible string lives in a message catalogue from commit one; no concatenated sentences, since Arabic word
-  order differs from English.
-* Arabic plurals: `zero`, `one`, `two`, `few`, `many`, `other` (per CLDR). Message files must use the ICU/`Intl.PluralRules`
-  form; the older one-plural-two-forms convention silently produces wrong counts for Arabic.
+* `<html dir="rtl" lang="ar">` paired with Mantine 9 `DirectionProvider` (`@ccs/ui/providers`) set from the chosen
+  language on first paint, before hydration, so nothing renders in the wrong direction and flips.
+* Layout uses **CSS logical properties only** (`margin-inline-start`, `padding-inline`, `border-inline-end`,
+  `text-align: start`, `inset-inline-*`) and Mantine 9 logical style props (`ms`, `me`, `ps`, `pe`, `ta="start"`).
+  Physical properties (`left`, `right`, `margin-left`, `padding-right`) are defects in review because they do not flip.
+* Every user-visible string lives in the `@ccs/core/i18n` message catalogue from commit one; no concatenated sentences,
+  since Arabic word order differs from English.
+* Arabic plurals: `zero`, `one`, `two`, `few`, `many`, `other` (per CLDR). Message catalogues in `@ccs/core/i18n` use
+  `Intl.PluralRules` / ICU form; one-plural-two-forms silently produces wrong counts for Arabic.
 * Number and date rendering follows the locale, not the language: Western Arabic numerals are the norm in Egyptian
-  digital forms, so pick one and apply it consistently rather than mixing.
+  digital forms; apply one convention consistently across `@ccs/core/i18n`.
 * Fonts: a face carrying both Arabic and Latin glyph coverage, subset per script. Arabic needs its shaping features
   (`init`, `medi`, `fina`, `rlig`, `mark`) preserved when subsetting, or the script breaks mid-word.
 
 ## Dashboard rules
 
-The interface stays English, but complaint content does not — so the dashboard must render foreign-direction text
+The interface stays English, but complaint content does not — so `apps/admin/` must render foreign-direction text
 correctly rather than ignore it.
 
 ### Mixed-direction text
@@ -42,19 +43,19 @@ correctly rather than ignore it.
 Arabic free text appearing inside an English table or paragraph is the classic bidirectional defect: punctuation and
 numbers attach to the wrong end of the run, and a string can visually reorder the surrounding row.
 
-* Render user-supplied text as a **text node inside an element with `dir="auto"`** (or `dir="rtl"` when the language is
-  known). Never inject it as HTML.
+* Render all user-supplied text via `@ccs/ui`'s **`AppBidiText`** component, which renders a plain **text node inside an
+  element with `dir="auto"` / `<bdi>`** (`unicode-bidi: isolate`). Never inject user text as HTML.
 * Isolate rather than override. The standard requires explicit bidi isolates (first-strong `U+2068`, pop `U+2069`) for
-  untrusted strings inserted into plain text or attributes, and the equivalent CSS is `unicode-bidi: isolate`. The
-  legacy embedding and override controls (`RLE`, `LRE`, `LRO`, `RLO`) are the ones that cause **spillover**, where one
-  bad string reorders the rest of the page — they must not reach the output.
+  untrusted strings inserted into plain text or attributes, and CSS `unicode-bidi: isolate`. Legacy embedding and
+  override controls (`RLE`, `LRE`, `LRO`, `RLO`) cause **spillover**, where one bad string reorders the rest of the
+  page — they must not reach the output.
 * Strip Unicode bidi control characters from untrusted input on the way in. A citizen can otherwise submit a string that
   rearranges a reviewer's screen, and a proof-report caption can do the same to an audit record.
-* `<bdi>` is the markup-level isolation for HTML content; `dir="auto"` on the cell is enough for our tables since each
-  cell holds one value.
+* `AppBidiText` (`<bdi>` / `dir="auto"`) handles table cells cleanly since each cell holds one value.
 
-Both apps need this. The difference is that the portal's *chrome* flips direction, while the dashboard's chrome stays
-left-to-right and only the *content* is isolated.
+Both `apps/portal/` and `apps/admin/` use `@ccs/ui` `AppBidiText` and `@ccs/core/i18n`. The difference is that the
+portal's *chrome* flips via Mantine `DirectionProvider`, while the dashboard's chrome stays left-to-right and only
+user *content* is isolated.
 
 ## Model output language
 

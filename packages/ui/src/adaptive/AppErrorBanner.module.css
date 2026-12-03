@@ -1,0 +1,35 @@
+.banner {
+  border-radius: var(--ccs-radius-card);
+  border: var(--ccs-border-width-thin) solid transparent;
+}
+
+.toneDanger {
+  background-color: var(--ccs-status-danger-bg);
+  border-color: var(--ccs-status-danger-border);
+  color: var(--ccs-status-danger-fg);
+}
+
+.toneWarning {
+  background-color: var(--ccs-status-warning-bg);
+  border-color: var(--ccs-status-warning-border);
+  color: var(--ccs-status-warning-fg);
+}
+
+.toneInfo {
+  background-color: var(--ccs-status-info-bg);
+  border-color: var(--ccs-status-info-border);
+  color: var(--ccs-status-info-fg);
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-sm);
+}
+
+.message {
+  color: var(--ccs-text-primary);
+  text-align: start;
+}

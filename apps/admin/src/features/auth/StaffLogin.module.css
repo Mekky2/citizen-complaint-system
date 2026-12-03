@@ -1,0 +1,58 @@
+.page {
+  min-block-size: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--ccs-margin);
+  padding-block: var(--ccs-space-xl);
+  background-color: var(--ccs-surface-canvas);
+}
+
+.container {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.brandHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--ccs-space-sm);
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ccs-control-height);
+  block-size: var(--ccs-control-height);
+  border-radius: var(--ccs-radius-control);
+  background-color: var(--ccs-brand-primary);
+  color: var(--ccs-text-on-brand);
+  flex-shrink: 0;
+}
+
+.brandTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-h3);
+  font-weight: 700;
+  color: var(--ccs-text-primary);
+}
+
+.brandSub {
+  font-size: var(--ccs-fs-sm);
+  color: var(--ccs-text-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.footerNote {
+  padding-block-start: var(--ccs-space-xs);
+  border-block-start: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+}

@@ -1,0 +1,118 @@
+/* Raw design primitives from docs/DESIGN.md.
+ * This is the ONLY file allowed to contain raw hex, rgba, px, or rem literals.
+ */
+:root {
+  /* Brand & Structural Palette */
+  --ccs-raw-primary: #174a4a;
+  --ccs-raw-primary-deep: #003333;
+  --ccs-raw-primary-hover: #1e5c5c;
+  --ccs-raw-primary-active: #113a3a;
+  --ccs-raw-primary-tint: rgba(23, 74, 74, 0.08);
+  --ccs-raw-primary-soft: #e6efef;
+  --ccs-raw-primary-muted: #88b8b8;
+
+  /* Civic Teal 10-step scale for Mantine primaryColor */
+  --ccs-raw-teal-0: #eef5f5;
+  --ccs-raw-teal-1: #d5e5e5;
+  --ccs-raw-teal-2: #b4d0d0;
+  --ccs-raw-teal-3: #8db5b5;
+  --ccs-raw-teal-4: #629494;
+  --ccs-raw-teal-5: #366666;
+  --ccs-raw-teal-6: #174a4a;
+  --ccs-raw-teal-7: #1e5c5c;
+  --ccs-raw-teal-8: #113a3a;
+  --ccs-raw-teal-9: #003333;
+
+  --ccs-raw-secondary: #6f8f83;
+  --ccs-raw-secondary-deep: #46655a;
+  --ccs-raw-secondary-hover-bg: rgba(111, 143, 131, 0.1);
+  --ccs-raw-secondary-container: #c5e7d9;
+
+  --ccs-raw-tertiary: #ece9df;
+  --ccs-raw-canvas: #f7f5ef;
+  --ccs-raw-elevated: #ffffff;
+  --ccs-raw-surface-row-alt: #faf9f5;
+  --ccs-raw-surface-row-hover: #f2efe7;
+
+  --ccs-raw-neutral-dark: #263333;
+  --ccs-raw-neutral-muted: #718080;
+  --ccs-raw-neutral-pill-bg: rgba(38, 51, 51, 0.08);
+  --ccs-raw-border: #dde1dc;
+  --ccs-raw-border-strong: #c0c8c7;
+  --ccs-raw-white: #ffffff;
+
+  /* Civic Status Accents */
+  --ccs-raw-critical: #c96b5b;
+  --ccs-raw-critical-fg: #9e4436;
+  --ccs-raw-critical-tint: #fdf1ef;
+  --ccs-raw-critical-bg: rgba(201, 107, 91, 0.12);
+  --ccs-raw-critical-border: rgba(201, 107, 91, 0.35);
+
+  --ccs-raw-amber: #c5a45d;
+  --ccs-raw-amber-fg: #876c32;
+  --ccs-raw-amber-bg: rgba(197, 164, 93, 0.15);
+  --ccs-raw-amber-border: rgba(197, 164, 93, 0.4);
+
+  --ccs-raw-sage: #7a9b82;
+  --ccs-raw-sage-fg: #4a6d52;
+  --ccs-raw-sage-bg: rgba(122, 155, 130, 0.15);
+  --ccs-raw-sage-border: rgba(122, 155, 130, 0.35);
+
+  --ccs-raw-resolved: #78a889;
+  --ccs-raw-resolved-fg: #3d6e4e;
+  --ccs-raw-resolved-bg: rgba(120, 168, 137, 0.15);
+  --ccs-raw-resolved-border: rgba(120, 168, 137, 0.38);
+
+  /* Typography */
+  --ccs-raw-font-sans:
+    "Noto Sans", "Noto Sans Arabic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --ccs-raw-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --ccs-raw-fs-xs: 0.6875rem; /* 11px */
+  --ccs-raw-fs-sm: 0.75rem; /* 12px */
+  --ccs-raw-fs-md: 0.875rem; /* 14px */
+  --ccs-raw-fs-lg: 1rem; /* 16px */
+  --ccs-raw-fs-xl: 1.125rem; /* 18px */
+  --ccs-raw-fs-h3: 1.375rem; /* 22px */
+  --ccs-raw-fs-h2: 1.75rem; /* 28px */
+  --ccs-raw-fs-h1: 2.25rem; /* 36px */
+
+  --ccs-raw-lh-tight: 1.45;
+  --ccs-raw-lh-base: 1.55;
+  --ccs-raw-lh-relaxed: 1.62;
+
+  /* Radii */
+  --ccs-raw-radius-sm: 0.25rem; /* 4px */
+  --ccs-raw-radius-control: 0.5rem; /* 8px */
+  --ccs-raw-radius-md: 0.75rem; /* 12px */
+  --ccs-raw-radius-lg: 1rem; /* 16px */
+  --ccs-raw-radius-xl: 1.5rem; /* 24px */
+  --ccs-raw-radius-pill: 9999px;
+
+  /* Spacing */
+  --ccs-raw-space-2xs: 0.125rem; /* 2px */
+  --ccs-raw-space-xs: 0.25rem; /* 4px */
+  --ccs-raw-space-sm: 0.5rem; /* 8px */
+  --ccs-raw-space-control-x: 0.75rem; /* 12px */
+  --ccs-raw-space-md: 1rem; /* 16px */
+  --ccs-raw-space-lg: 1.5rem; /* 24px */
+  --ccs-raw-space-xl: 2.25rem; /* 36px */
+  --ccs-raw-gutter: 1.25rem;
+  --ccs-raw-margin: 1.75rem;
+
+  /* Element Dimensions & Strokes */
+  --ccs-raw-control-height: 2.5rem; /* 40px */
+  --ccs-raw-table-row-height: 3rem; /* 48px */
+  --ccs-raw-dot-size: 0.375rem; /* 6px */
+  --ccs-raw-border-thin: 1px;
+  --ccs-raw-border-medium: 1.5px;
+  --ccs-raw-border-focus: 2px;
+  --ccs-raw-dropzone-min-height: 9rem;
+
+  /* Elevation */
+  --ccs-raw-shadow-none: none;
+  --ccs-raw-shadow-level2: 0 4px 16px -2px rgba(23, 74, 74, 0.08);
+  --ccs-raw-shadow-level3: 0 12px 32px -4px rgba(38, 51, 51, 0.12);
+  --ccs-raw-ring-focus: 0 0 0 2px #174a4a;
+}

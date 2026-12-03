@@ -1,0 +1,170 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xl);
+}
+
+.hero {
+  border-radius: var(--ccs-radius-panel);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background: linear-gradient(
+    135deg,
+    var(--ccs-brand-primary-deep) 0%,
+    var(--ccs-brand-primary) 100%
+  );
+  color: var(--ccs-text-on-brand);
+  padding-block: var(--ccs-space-xl);
+  padding-inline: var(--ccs-space-lg);
+}
+
+.heroInner {
+  max-inline-size: 44rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  padding-block: var(--ccs-space-xs);
+  padding-inline: var(--ccs-space-control-x);
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-surface-elevated);
+  color: var(--ccs-text-brand);
+  font-size: var(--ccs-fs-xs);
+  font-weight: 700;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-h1);
+  line-height: var(--ccs-lh-tight);
+  font-weight: 800;
+}
+
+.heroBody {
+  margin: 0;
+  font-size: var(--ccs-fs-lg);
+  line-height: var(--ccs-lh-relaxed);
+  opacity: 0.92;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ccs-space-sm);
+  padding-block-start: var(--ccs-space-xs);
+}
+
+.heroSecondaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ccs-space-xs);
+  min-block-size: var(--ccs-control-height);
+  padding-inline: var(--ccs-space-md);
+  border-radius: var(--ccs-radius-control);
+  border: var(--ccs-border-width-thin) solid var(--ccs-surface-elevated);
+  color: var(--ccs-text-on-brand);
+  text-decoration: none;
+  font-size: var(--ccs-fs-md);
+  font-weight: 600;
+  transition: background-color 140ms ease;
+}
+
+.heroSecondaryLink:hover {
+  background-color: var(--ccs-brand-primary-hover);
+}
+
+.linkButton {
+  text-decoration: none;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-md);
+}
+
+.sectionHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-h2);
+  line-height: var(--ccs-lh-tight);
+  color: var(--ccs-text-primary);
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--ccs-space-md);
+}
+
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--ccs-space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepCard {
+  height: 100%;
+  border-radius: var(--ccs-radius-card);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-elevated);
+  padding: var(--ccs-space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-sm);
+}
+
+.stepBadge {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--ccs-radius-pill);
+  background-color: var(--ccs-brand-primary);
+  color: var(--ccs-text-on-brand);
+  font-size: var(--ccs-fs-sm);
+  font-weight: 700;
+}
+
+.stepTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-lg);
+  color: var(--ccs-text-primary);
+}
+
+.ctaPanel {
+  border-radius: var(--ccs-radius-panel);
+  border: var(--ccs-border-width-thin) solid var(--ccs-border-subtle);
+  background-color: var(--ccs-surface-sunken);
+  padding: var(--ccs-space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ccs-space-md);
+}
+
+.ctaCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ccs-space-xs);
+}
+
+.ctaTitle {
+  margin: 0;
+  font-size: var(--ccs-fs-h3);
+  color: var(--ccs-text-primary);
+}

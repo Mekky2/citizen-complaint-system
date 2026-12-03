@@ -26,8 +26,8 @@ Stable behavioral rules, independent of version, channel, or phase.
 
 | Dimension | Active | Recognized by — what the value governs | Out of scope — do not read or apply |
 |---|---|---|---|
-| Version | `v1 MVP` (`docs/plan.md` v4.0, Phases 0–9, 27 active stories) | Active implementation across `backend/`, `agents/`, `client-web/`, `admin-web/`, `supabase/`, and `docs/` (`ADR-0011`–`0013`) | `v1.1` deferred features: RAG/citations (`ADR-0007`), AI analytics (`ADR-0008`), Super Admin CRUD UI (`SUP-01..03`), SSE notifications (`ADM-02`, `MNT-02`), Reporting page (`ADM-15`), Turnstile, reverse-geocoding, mod-11 ID check-digit warnings, signed upload URLs & ingest recompression, and Stitch prototype extras |
-| Deployment mode | `Local-first demo (Supabase Local)` | `supabase start` (Docker) on localhost (`54321`/`54322`/`54323`), local FastAPI (`8000`), standalone `agents` worker, and two Next.js dev servers (`3000`, `3001`) | Cloud multi-environment setups, SolidStart static-export rewrites, and live Railway production configs (Railway is documented as future production target only) |
+| Version | `v1 MVP` (`docs/plan.md` v4.0, Phases 0–9, 27 active stories) | Active implementation across `apps/backend/`, `packages/agents/`, `packages/core/`, `packages/ui/`, `apps/portal/`, `apps/admin/`, `supabase/`, and `docs/` (`ADR-0011`–`0014`) | `v1.1` deferred features: RAG/citations (`ADR-0007`), AI analytics (`ADR-0008`), Super Admin CRUD UI (`SUP-01..03`), SSE notifications (`ADM-02`, `MNT-02`), Reporting page (`ADM-15`), Turnstile, reverse-geocoding, mod-11 ID check-digit warnings, signed upload URLs & ingest recompression, and Stitch prototype extras |
+| Deployment mode | `Local-first demo (Supabase Local)` | `bunx supabase start --agent no` (Docker) on localhost (`54321`/`54322`/`54323`, Publishable + Secret keys), local FastAPI (`8000`), standalone `packages/agents` worker, and Turbo + Bun Next.js dev servers (`3000` portal, `3001` admin) | Cloud multi-environment setups, SolidStart static-export rewrites, legacy Supabase `anon`/`service_role` keys, and live Railway production configs (Railway is documented as future production target only) |
 
 Never mix requirements, schemas, or rules across active and deferred dimensions. Treat deferred `v1.1` scope as absent during `v1 MVP` implementation.
 
@@ -37,17 +37,20 @@ Never mix requirements, schemas, or rules across active and deferred dimensions.
 |---|---|
 | `docs/README.md` | Master wiki map of all product, tech, and decision documents |
 | `docs/plan.md` | v4.0 MVP roadmap (Phases 0–9), exit criteria, risks, and 33-story traceability |
-| `docs/structure.md` | Ownership boundaries and allowed dependency directions across the 4 units |
-| `docs/tech/architecture.md` | System Mermaid flow across Next.js frontends, Supabase Local, FastAPI, Worker, and Groq |
+| `docs/structure.md` | Ownership boundaries and allowed dependency directions across `apps/*` and `packages/*` |
+| `docs/tech/architecture.md` | System Mermaid flow across Next.js apps, shared packages, Supabase Local, FastAPI, Worker, and Groq |
+| `docs/tech/frontend-typing-and-stack.md` | Monorepo frontend toolchain (Turbo, Bun, Biome, Effect v4, Zod v4, strict `tsconfig.base.json`) and `/typing` hardening rules |
+| `docs/tech/frontend-ui-architecture.md` | Mantine UI seam (`packages/ui`), `/pvc`, `/states`, and `/styling` (`build`) architecture |
 | `docs/tech/ticket-workflow.md` | Single definition of internal processing statuses, visible lifecycle states, and state machine |
 | `docs/tech/taxonomy.md` | Locked 4 departments × 4 categories (16 total) seeded taxonomy |
 | `docs/tech/analysis-pipeline.md` | LangGraph steps, `SYNC_MODEL`/`PIPELINE_MODEL`, budgets, quota limits, and PII boundary |
 | `docs/tech/contracts.md` | Wire formats for `POST /complaints`, tracking, worker payloads, `/internal/jobs/*`, and Bearer JWT staff API |
 | `docs/tech/data-platform.md` | Supabase Local schema (`user_profile`, etc.), Alembic migrations, and bucket upload rules |
 | `docs/tech/access-control.md` | Staff roles, Supabase Auth JWT + CORS, server-side SQL scoping, 14-digit National ID rules, audit log |
-| `docs/tech/localization.md` | Arabic-first RTL `client-web`, English-only LTR `admin-web`, `dir="auto"` bidi isolation, English AI output |
-| `docs/tech/deployment.md` | Local runbook, Railway future production mapping, CI jobs, test layers, and env variable list |
-| `docs/decisions/README.md` | Index of ADRs (`0001`–`0013`), `log.md`, and `open-questions.md` |
+| `docs/tech/localization.md` | Arabic-first RTL `apps/portal`, English-only LTR `apps/admin`, `dir="auto"` bidi isolation, English AI output |
+| `docs/tech/deployment.md` | Local runbook (`bunx supabase`, Turbo + Bun), Railway future production mapping, CI jobs, test layers, and env variable list |
+| `docs/decisions/README.md` | Index of ADRs (`0001`–`0014`), `log.md`, and `open-questions.md` |
+| `docs/reference/mantine_llms.txt` | Primary reference index for Mantine UI setup, RTL, components, forms, and styles |
 
 *Reusable units index (`UNITS.md`):* none recorded yet; until one exists, search the relevant unit before creating a new helper or component (Section 17).
 
@@ -74,8 +77,8 @@ All procedural and policy rules live **inline** in this section by user choice. 
 
 ### 3.2 Execution & Tooling
 - **Shell:** PowerShell on Windows. Run **one command at a time** — avoid fragile chaining (`&&`/`||`) and complex pipes that hide non-zero exit codes or hang on interactive prompts. Always pass non-interactive flags.
-- **Python (`backend/`, `agents/`):** Use **`uv`** with **`hatchling`** build backend and project-local `.venv` exclusively (`uv sync`, `uv run pytest`, `uv run ruff check`, `uv run mypy`). Never invoke global `pip` or `python` directly.
-- **JavaScript / Next.js (`client-web/`, `admin-web/`):** Use **`bun`** and **`bunx`** exclusively (`bun install`, `bun dev`, `bun run build`, `bunx tsc --noEmit`). Never use `npm`, `npx`, `pnpm`, or `yarn`.
+- **Python (`apps/backend/`, `packages/agents/`):** Use **`uv`** with **`hatchling`** build backend and project-local `.venv` exclusively (`uv sync`, `uv run pytest`, `uv run ruff check`, `uv run mypy`). Never invoke global `pip` or `python` directly.
+- **JavaScript / TypeScript Monorepo (`apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`):** Use **`bun`**, **`bunx`**, **`turbo`**, and **`biome`** exclusively (`bun install`, `bun run dev`, `bun run build`, `bun run check`, `bunx supabase`). Never use `npm`, `npx`, `pnpm`, `yarn`, `eslint`, `oxlint`, or `prettier`.
 - **Scratch scripts:** Place temporary inspection or debug scripts in `scratch/` (private per Section 7) and delete them once the check completes.
 
 ### 3.3 Environment & Secrets
@@ -95,8 +98,8 @@ All procedural and policy rules live **inline** in this section by user choice. 
 - Run CI and iterative tests against recorded offline fixtures so the ~50 tickets/day free-tier quota is never exhausted (`docs/tech/analysis-pipeline.md`).
 
 ### 3.6 Supabase Local & Migrations
-- Run local Postgres, Auth, and Storage via `supabase start`. Never edit schema tables manually in Supabase Studio.
-- Author all schema changes as versioned Alembic migrations in `backend/alembic/`; inspect every autogenerated migration diff by hand before applying.
+- Run local Postgres, Auth, and Storage via `bunx supabase start --agent no` and retrieve local Publishable (`sb_publishable_...`) and Secret (`sb_secret_...`) keys via `bunx supabase status --agent no -o env`. Never use legacy `anon` or `service_role` keys, and never edit schema tables manually in Supabase Studio.
+- Author all schema changes as versioned Alembic migrations in `apps/backend/alembic/`; inspect every autogenerated migration diff by hand before applying.
 - Enforce **Third Normal Form (3NF)** across all tables (Section 14) and seed the 16 categories from `docs/tech/taxonomy.md` via idempotent migrations.
 
 ### 3.7 Version Policy
@@ -165,15 +168,15 @@ The full AGENTS.md binds you like the main agent; scope narrows ACTIONS (do not 
    Read in full before deciding: docs/README.md, docs/structure.md, plus TASK-SPECIFIC DOCS below. Indexes are routers; follow links.
 2. TASK-SPECIFIC DOCS - read every listed path in full and follow it over memory.
 3. SKILLS & DIRECTIVES - batch cohesive edits; verify codebase before contradicting docs; declare skills & docs consulted in your report.
-4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/Next.js = bun + bunx only; scratch scripts in scratch/ deleted after use.
-5. ENV & DEBUG - all config via typed Env class/namespace (never edit .env or print secrets; update .env.example + Env schema); debug read/write on Supabase Local only; use offline Groq fixtures; never bypass JWT/scoping/PII masking.
-6. UNITS & DUPLICATION - search touched unit for existing helpers/modules before writing new code.
+4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/TS = Turbo + Bun + Biome only (never npm/eslint/prettier); Supabase CLI = bunx supabase --agent no; scratch scripts in scratch/ deleted after use.
+5. ENV & DEBUG - all config via typed Env class/namespace (never edit .env or print secrets; update .env.example + Env schema; use Supabase Publishable/Secret keys, never legacy anon/service_role); debug read/write on Supabase Local only; use offline Groq fixtures; never bypass JWT/scoping/PII masking.
+6. UNITS & DUPLICATION - search touched unit and packages/{core,ui} for existing helpers/modules before writing new code.
 7. REPORT - write .subagents/<name>-<yyyymmdd-HHmm>.md (goal, actions, files touched, decisions, verification + results, undecided items, skills/docs consulted) in addition to your reply.
 8. PRIVACY - never commit or quote externally: .subagents/, scratch/, stitch_*, .claude/, .cursor/, .qoder/, plans/, and all their generated outputs.
 9. RESOURCEFUL & AUTHORITY - project-local deps first (global exceptions: uv, bun/bunx, docker, supabase, git); local dev processes/DB fixed; ask parent (report blocked) for system installs, non-local DB, credentials, or machine config.
 10. GIT - read-only only unless ordered; never stash (use wip: commit if committing), never rewrite pushed history, never force/reset/clean/--no-verify; human Git identity only (no Co-authored-by).
-11. GOLDEN RULES - (1) PII masked via single agents/ adapter + CI mock test; (2) backend-only DB + atomic state-machine & audit_log; (3) LangGraph fixed StateGraph + strict json_schema enums (no tool loops); (4) typed Env SSOT fail-fast at boot; (5) server-side department/team SQL scoping from verified JWT sub -> user_profile; (6) strict 3NF SQL tables in Alembic.
-12. FACTS - verified facts in §16 beat training memory (Groq forbids streaming+tools with strict json_schema; ~50 tickets/day across 2 models; both frontends Next.js; Supabase Data API disabled).
+11. GOLDEN RULES - (1) PII masked via single packages/agents/ adapter + CI mock test; (2) backend-only DB + atomic state-machine & audit_log; (3) LangGraph fixed StateGraph + strict json_schema enums (no tool loops); (4) typed Env SSOT fail-fast at boot; (5) server-side department/team SQL scoping from verified JWT sub -> user_profile; (6) strict 3NF SQL tables in Alembic; (7) Mantine UI components maintained in packages/ui/ and ALWAYS researched via docs/reference/mantine_llms.txt (never from memory).
+12. FACTS - verified facts in §16 beat training memory (Groq forbids streaming+tools with strict json_schema; ~50 tickets/day across 2 models; both frontends Next.js sharing @ccs/core and @ccs/ui under Turbo+Bun+Biome; Supabase Data API disabled & uses Publishable/Secret keys).
 13. VOICE - internal reports & docs use ponytail register (terse, direct, evidence-minimum); public README uses explanatory; user replies use concise.
 14. SYNC - if your edit changes a multi-home meaning (taxonomy, wire contracts, lifecycle states, Env keys), update every linked location in docs/sync-blocks.md in the same change.
 
@@ -309,6 +312,7 @@ Never-bend invariants; every rule pairs its one sanctioned mechanism with the lo
 - **Centralized `Env` SSOT Fail-Fast:** Every unit reads runtime configuration solely through its typed `Env` class/namespace (`pydantic-settings` `Env` in Python; typed `Env` module in Next.js) — missing or unknown keys fail fast at boot, and scattered `os.getenv`/`process.env` or hardcoded secrets/limits are forbidden (Section 3.3).
 - **Server-Side Department & Team Isolation:** Every staff SQL query resolves `department_id` and `team_id` strictly from `user_profile` via the verified Supabase JWT `sub` claim (never trusting client request parameters) — guarded by cross-department and cross-team isolation integration tests (`docs/tech/access-control.md`).
 - **Strict 3NF SQL Schema:** Every Alembic-managed table enforces Third Normal Form with explicit foreign keys and junction tables (zero transitive dependencies or duplicated non-key attributes across tables) — verified by manual migration diff review and schema tests (Section 3.6).
+- **Mantine UI Base Seam & Reference Discipline:** Always update and maintain shared base/adaptive UI components in `packages/ui/`; always use `docs/reference/mantine_llms.txt` as the primary reference for discovering, understanding, and using Mantine — never rely on model memory when working with Mantine (`docs/tech/frontend-ui-architecture.md`).
 
 ---
 
@@ -346,8 +350,8 @@ would assume**. The rules are fixed:
 
 - **Groq strict structured outputs vs. tool loops** - Groq disallows streaming and tool use together with strict `json_schema` structured outputs, which is why `agents/` must remain a fixed `StateGraph` without tool-calling agents. Prior belief: LangGraph agents can freely mix tool-calling loops with strict `json_schema` on Groq. Verified 2026-11-01 by `docs/decisions/0006-langgraph-as-state-machine-not-agent-loop.md`.
 - **Groq free-tier binding ceiling** - Token quota (200,000 tokens/day and 8,000 tokens/min per model) binds before latency, capping one model at ~25 tickets/day and two models (`SYNC_MODEL` + `PIPELINE_MODEL`) at ~50 tickets/day. Prior belief: Free-tier rate limits only matter under high load. Verified 2026-12-03 by `docs/tech/analysis-pipeline.md`.
-- **Frontend framework unification** - Both `client-web/` and `admin-web/` use Next.js (latest) with `bun`/`bunx`; SolidStart is dropped. Prior belief: `admin-web/` uses SolidStart 2.x static export. Verified 2026-12-03 by `docs/decisions/0011-nextjs-for-both-frontends.md`.
-- **Supabase Local boundary** - Frontends call Supabase Local directly only for Auth (`admin-web`) and Storage (`complaints`/`proofs`); the PostgREST Data API is disabled for app tables, and Postgres is queried exclusively by `backend/`. Prior belief: Supabase frontends query Postgres directly via PostgREST or FastAPI serves custom cookie sessions. Verified 2026-12-03 by `docs/decisions/0012-supabase-local-and-auth-storage-boundaries.md`.
+- **Frontend architecture unification** - Both `apps/portal/` and `apps/admin/` use Next.js 16 (App Router) with Turbo + Bun + Biome, sharing `@ccs/core` (Effect v4 + Zod v4) and `@ccs/ui` (Mantine 9); SolidStart and Tailwind are dropped. Prior belief: `admin-web/` uses SolidStart 2.x static export or frontends share no packages. Verified 2026-12-03 by `docs/decisions/0011-nextjs-for-both-frontends.md` and `docs/decisions/0014-shared-core-ui-mantine-effect-zod-biome.md`.
+- **Supabase Local boundary & key format** - Frontends call Supabase Local directly only for Auth (`apps/admin`) and Storage (`complaints`/`proofs`) using the new **Publishable key (`sb_publishable_...`)**; `apps/backend` uses the **Secret key (`sb_secret_...`)**; the PostgREST Data API is disabled for app tables, and Postgres is queried exclusively by `apps/backend/`. Prior belief: Supabase uses legacy `anon`/`service_role` keys or frontends query Postgres directly via PostgREST. Verified 2026-12-03 by `docs/decisions/0012-supabase-local-and-auth-storage-boundaries.md`.
 
 ---
 
