@@ -605,15 +605,76 @@ async function upsertAuthAccount(
   return created.user.id;
 }
 
-const REQUIRED_V1_TABLES = [
-  'department',
-  'category',
-  'maintenance_team',
-  'user_profile',
-  'ticket',
-  'job',
-  'audit_log',
+const REQUIRED_DB_TABLES = [
+  'departments',
+  'categories',
+  'maintenance_teams',
+  'users',
+  'roles',
+  'user_roles',
+  'tickets',
+  'audit_logs',
 ] as const;
+
+type DbTicketStatus =
+  | 'submitted'
+  | 'under_ai_review'
+  | 'awaiting_approval'
+  | 'assigned'
+  | 'in_progress'
+  | 'pending_verification'
+  | 'completed'
+  | 'rejected'
+  | 'cancelled';
+
+type DbSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+function mapToDbStatus(status: TicketStatus, hasTeam: boolean): DbTicketStatus {
+  switch (status) {
+    case 'Received':
+      return 'submitted';
+    case 'Pending':
+      return 'awaiting_approval';
+    case 'Approved':
+      return hasTeam ? 'assigned' : 'awaiting_approval';
+    case 'In Progress':
+      return 'in_progress';
+    case 'Verifying':
+      return 'pending_verification';
+    case 'Done':
+      return 'completed';
+    case 'Declined':
+    case 'Dismissed':
+      return 'rejected';
+  }
+}
+
+function mapToDbSeverity(severity: SeverityLevel | null): DbSeverity | null {
+  switch (severity) {
+    case 'Critical':
+      return 'critical';
+    case 'High':
+      return 'high';
+    case 'Medium':
+      return 'medium';
+    case 'Low':
+      return 'low';
+    case 'Unclassified':
+    case null:
+      return null;
+  }
+}
+
+function mapToDbRole(role: SeedAccount['role']): 'admin' | 'supervisor' | 'technician' {
+  switch (role) {
+    case 'super_admin':
+      return 'admin';
+    case 'reviewer':
+      return 'supervisor';
+    case 'maintenance':
+      return 'technician';
+  }
+}
 
 async function main(): Promise<void> {
   const args = parseCliArgs(process.argv.slice(2));
@@ -649,146 +710,154 @@ async function main(): Promise<void> {
       WHERE table_schema = 'public'
     `;
     const tableSet = new Set(existingTables.map((row) => row.table_name));
-    const missing = REQUIRED_V1_TABLES.filter((tbl) => !tableSet.has(tbl));
+    const missing = REQUIRED_DB_TABLES.filter((tbl) => !tableSet.has(tbl));
     if (missing.length > 0) {
       throw new Error(
-        `Postgres v1 MVP schema incomplete (missing: ${missing.join(', ')}). Run Alembic migrations in apps/backend/alembic/ first.`,
+        `Postgres schema incomplete (missing: ${missing.join(', ')}). Run Alembic migrations in apps/backend/alembic/ first.`,
       );
     }
 
     await sql.begin(async (tx) => {
       for (const dept of plan.departments) {
         await tx`
-          INSERT INTO department (id, key, name_en, name_ar)
-          VALUES (${dept.id}::uuid, ${dept.key}, ${dept.nameEn}, ${dept.nameAr})
-          ON CONFLICT (key) DO UPDATE SET
-            name_en = EXCLUDED.name_en,
-            name_ar = EXCLUDED.name_ar
+          INSERT INTO departments (id, name, description)
+          VALUES (${dept.id}::uuid, ${dept.key}, ${dept.nameEn})
+          ON CONFLICT (name) DO UPDATE SET
+            description = EXCLUDED.description
         `;
       }
 
       for (const cat of plan.categories) {
         await tx`
-          INSERT INTO category (id, key, department_id, name_en, name_ar)
+          INSERT INTO categories (id, name, default_department_id)
           VALUES (
             ${cat.id}::uuid,
             ${cat.key},
-            (SELECT id FROM department WHERE key = ${cat.departmentKey}),
-            ${cat.nameEn},
-            ${cat.nameAr}
+            (SELECT id FROM departments WHERE name = ${cat.departmentKey})
           )
-          ON CONFLICT (key) DO UPDATE SET
-            department_id = EXCLUDED.department_id,
-            name_en = EXCLUDED.name_en,
-            name_ar = EXCLUDED.name_ar
+          ON CONFLICT (name) DO UPDATE SET
+            default_department_id = EXCLUDED.default_department_id
         `;
       }
 
       for (const team of plan.teams) {
         await tx`
-          INSERT INTO maintenance_team (id, department_id, name)
+          INSERT INTO maintenance_teams (id, department_id, name)
           VALUES (
             ${team.id}::uuid,
-            (SELECT id FROM department WHERE key = ${team.departmentKey}),
+            (SELECT id FROM departments WHERE name = ${team.departmentKey}),
             ${team.name}
           )
-          ON CONFLICT (id) DO UPDATE SET
-            department_id = EXCLUDED.department_id,
-            name = EXCLUDED.name
+          ON CONFLICT (department_id, name) DO NOTHING
         `;
       }
 
       for (const account of plan.accounts) {
-        if (!account.syncToUserProfile) {
-          continue;
-        }
         const authId = authIdByEmail.get(account.email) ?? account.deterministicAuthId;
+        const dbRole = mapToDbRole(account.role);
         await tx`
-          INSERT INTO user_profile (id, role, department_id, team_id, is_active)
+          INSERT INTO users (id, name, email, password_hash)
           VALUES (
             ${authId}::uuid,
-            ${account.role},
-            (SELECT id FROM department WHERE key = ${account.departmentKey}),
-            ${account.teamId}::uuid,
-            true
+            ${account.fullName},
+            ${account.email},
+            'supabase-auth-managed'
           )
-          ON CONFLICT (id) DO UPDATE SET
-            role = EXCLUDED.role,
-            department_id = EXCLUDED.department_id,
-            team_id = EXCLUDED.team_id,
-            is_active = true
+          ON CONFLICT (email) DO UPDATE SET
+            name = EXCLUDED.name
         `;
+
+        await tx`
+          INSERT INTO user_roles (user_id, role_id)
+          SELECT u.id, r.id
+          FROM users u, roles r
+          WHERE u.email = ${account.email} AND r.name = ${dbRole}
+          ON CONFLICT (user_id, role_id) DO NOTHING
+        `;
+
+        if (account.role === 'maintenance' && account.departmentKey) {
+          const teamRow = plan.teams.find((t) => t.departmentKey === account.departmentKey);
+          if (teamRow) {
+            await tx`
+              INSERT INTO maintenance_team_members (team_id, user_id)
+              SELECT mt.id, u.id
+              FROM maintenance_teams mt
+              JOIN departments d ON d.id = mt.department_id
+              JOIN users u ON u.email = ${account.email}
+              WHERE d.name = ${account.departmentKey} AND mt.name = ${teamRow.name}
+              ON CONFLICT (team_id, user_id) DO NOTHING
+            `;
+          }
+        }
       }
 
       for (const ticket of plan.complaints) {
+        const citizenUserId = deterministicUuid(`citizen_user:${ticket.citizenNationalId}`);
+        const citizenPhone = `010${ticket.citizenNationalId.slice(-8)}`;
         await tx`
-          INSERT INTO ticket (
+          INSERT INTO users (id, name, phone, national_id, password_hash)
+          VALUES (
+            ${citizenUserId}::uuid,
+            ${ticket.citizenName},
+            ${citizenPhone},
+            ${ticket.citizenNationalId},
+            'anonymous-citizen-submission'
+          )
+          ON CONFLICT (national_id) DO NOTHING
+        `;
+
+        const dbStatus = mapToDbStatus(ticket.status, ticket.assignedTeamId !== null);
+        const dbSeverity = mapToDbSeverity(ticket.severity);
+        const catRow =
+          ticket.categoryKey !== null
+            ? (
+                await tx<{ id: string }[]>`
+                  SELECT id FROM categories WHERE name = ${ticket.categoryKey}
+                `
+              )[0]
+            : undefined;
+        const resolvedCategoryId = catRow?.id ?? null;
+
+        await tx`
+          INSERT INTO tickets (
             id,
-            ticket_id,
-            department_id,
+            citizen_id,
             category_id,
+            department_id,
             severity,
             status,
-            needs_manual_review,
+            title,
             description,
             lat,
-            lon,
-            address_text,
-            citizen_name,
-            citizen_national_id,
-            recommendations,
-            assigned_team_id,
-            decline_reason,
-            completion_report,
-            rejection_note,
-            rag_context
+            lng,
+            address
           )
           VALUES (
             ${ticket.id}::uuid,
+            (SELECT id FROM users WHERE national_id = ${ticket.citizenNationalId}),
+            ${resolvedCategoryId}::uuid,
+            (SELECT id FROM departments WHERE name = ${ticket.departmentKey}),
+            ${dbSeverity}::severity_enum,
+            ${dbStatus}::ticket_status_enum,
             ${ticket.ticketId},
-            (SELECT id FROM department WHERE key = ${ticket.departmentKey}),
-            ${ticket.categoryKey !== null ? tx`(SELECT id FROM category WHERE key = ${ticket.categoryKey})` : null},
-            ${ticket.severity},
-            ${ticket.status},
-            ${ticket.needsManualReview},
             ${ticket.description},
             ${ticket.lat},
             ${ticket.lon},
-            ${ticket.addressText},
-            ${ticket.citizenName},
-            ${ticket.citizenNationalId},
-            ${JSON.stringify(ticket.recommendations)}::jsonb,
-            ${ticket.assignedTeamId}::uuid,
-            ${ticket.declineReason},
-            ${ticket.completionReport},
-            ${ticket.rejectionNote},
-            NULL
-          )
-          ON CONFLICT (ticket_id) DO NOTHING
-        `;
-
-        const jobId = deterministicUuid(`job:${ticket.ticketId}`);
-        await tx`
-          INSERT INTO job (id, ticket_id, status, attempts)
-          VALUES (
-            ${jobId}::uuid,
-            (SELECT id FROM ticket WHERE ticket_id = ${ticket.ticketId}),
-            ${ticket.processingStatus},
-            ${ticket.processingStatus === 'Failed' ? 2 : ticket.processingStatus === 'Completed' ? 1 : 0}
+            ${ticket.addressText}
           )
           ON CONFLICT (id) DO NOTHING
         `;
 
         const auditId = deterministicUuid(`audit:${ticket.ticketId}:seed`);
         await tx`
-          INSERT INTO audit_log (id, actor_id, ticket_id, from_status, to_status, note)
+          INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, after)
           VALUES (
             ${auditId}::uuid,
-            'system',
-            (SELECT id FROM ticket WHERE ticket_id = ${ticket.ticketId}),
             NULL,
-            ${ticket.status},
-            'Seeded demo complaint'
+            'seed_demo_ticket',
+            'ticket',
+            ${ticket.id}::uuid,
+            ${JSON.stringify({ ticket_id: ticket.ticketId, status: dbStatus })}::jsonb
           )
           ON CONFLICT (id) DO NOTHING
         `;
@@ -796,7 +865,7 @@ async function main(): Promise<void> {
     });
 
     console.log(
-      `Seeded ${plan.departments.length} departments, ${plan.categories.length} categories, ${plan.teams.length} teams, ${plan.accounts.length} auth users, and ${plan.complaints.length} demo complaints.`,
+      `Seeded ${plan.departments.length} departments, ${plan.categories.length} categories, ${plan.teams.length} teams, ${plan.accounts.length} auth+db users, and ${plan.complaints.length} demo complaints.`,
     );
   } finally {
     await sql.close();
