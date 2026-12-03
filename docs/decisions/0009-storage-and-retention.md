@@ -1,6 +1,6 @@
 # 0009 — Storage: signed direct upload, public-read objects, kept indefinitely
 
-- **Status:** Accepted — refines the access rule in [0003](0003-supabase-as-data-platform.md)
+- **Status:** Superseded for v1 MVP by [0012](0012-supabase-local-and-auth-storage-boundaries.md) (direct browser upload to restricted Supabase Local buckets; signed upload URLs and ingest recompression deferred until public production)
 - **Date:** 2026-11-01
 - **Plan reference:** Phases 0 (0.3), 2 (2.6), 6 (6.2)
 

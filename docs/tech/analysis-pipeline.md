@@ -16,8 +16,11 @@ One synchronous step on the request path, three asynchronous steps in a worker, 
 | **Recommendations** | Worker | 2–5 short action lines, **always in English** | No citations in v1 — the knowledge base is deferred ([ADR-0007](../decisions/0007-cut-rag-from-v1.md)). |
 
 Every step returns JSON constrained by a schema with `enum` fields, so an out-of-vocabulary answer is rejected by the
-provider rather than by our parser. Model choice per step is an open item
-([OQ-2](../decisions/open-questions.md)).
+provider rather than by our parser. Two environment variables select models inside the single Groq adapter
+([ADR-0006](../decisions/0006-langgraph-as-state-machine-not-agent-loop.md), [D27](../decisions/log.md)):
+
+* **`SYNC_MODEL`** — fast free-tier model dedicated to the synchronous 5 s authority-consistency check.
+* **`PIPELINE_MODEL`** — stronger free-tier model dedicated to the three asynchronous worker steps.
 
 ## Vocabulary
 
@@ -26,12 +29,10 @@ deadline), `Low` (routine). Plus `Unclassified`, which the system sets only when
 assign it by hand. The historical value `Weak` is retired: it was a translation artefact, not an English priority
 level.
 
-**Category** — a *problem type within one department*, not a second copy of the department. `Roads → pothole,
-dead_streetlight, blocked_drain`; `Water → pipe_leak, contamination, low_pressure`, and so on. Departments are the four
-authorities; categories number roughly twenty across them. Both are **seeded database rows, not hard-coded enums**, so
-the citizen dropdown, the classifier prompt, the manual override and the analytics grouping read one source. Authoring
-that list is a named task with an owner ([OQ-1](../decisions/open-questions.md)); it blocks submission-form work and
-analysis work.
+**Category** — a *problem type within one department*, not a second copy of the department. The v1 taxonomy is locked
+at **4 departments × 4 categories (16 total)** in [taxonomy.md](taxonomy.md). Both departments and categories are
+**seeded database rows, not hard-coded enums**, so the citizen dropdown, the classifier `enum` constraint, manual
+overrides, and dashboard filters all read one source.
 
 Keeping category distinct from department is what makes the categorisation step worth a model call at all: the
 citizen already picked the department, so a step that re-derived the department would spend quota to confirm a field
@@ -79,7 +80,7 @@ per model**. A ticket costs four calls and roughly 8,000 tokens.
 | Requests per day | 1,000 ÷ 4 | 250 |
 | Tokens per minute | 8,000 ÷ 8,000 | **1 ticket/minute** |
 
-So the practical ceiling is 25 tickets a day on one model, ~75 if steps are split across all three, and any load test
+Splitting `SYNC_MODEL` and `PIPELINE_MODEL` across two free models yields **~50 tickets/day** (~75 across three models, ~25 on a single model), and any load test
 beyond that is testing the provider's limit rather than our code. Using multiple accounts or routing around limits is a
 published-terms violation, so the honest options are to size demos and tests to this ceiling or to pay for a higher
 tier. Prompt caching helps: cached input tokens do not count toward these limits.

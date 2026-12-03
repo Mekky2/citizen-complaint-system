@@ -20,8 +20,10 @@ structured outputs**, and its free tier caps each model at 30 requests/minute, 1
    the provider rather than parsed and prayed over.
 3. **The graph library is used for sequencing, typed state and replay only.** No tool-calling agent, no `prebuilt`
    agent constructors, no autonomous step selection.
-4. Model-per-step selection is deferred to the tuning task, measured against the token arithmetic
-   ([open question OQ-2](open-questions.md)).
+4. **Two-tier model configuration (resolves [OQ-2](open-questions.md)):** the adapter reads two environment
+   variables — `SYNC_MODEL` (a fast free-tier model for the synchronous 5 s consistency check) and `PIPELINE_MODEL`
+   (a stronger model for the 3 asynchronous steps). Splitting sync and async calls across two models protects sync
+   latency and doubles the effective free-tier daily quota (~50 tickets/day).
 
 ## Why this over alternatives
 

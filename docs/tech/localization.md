@@ -5,7 +5,7 @@
 
 ## The two apps differ
 
-| | Citizen portal (`client-web`) | Staff dashboard (`admin-web`) |
+| | Citizen portal (`client-web`, Next.js) | Staff dashboard (`admin-web`, Next.js) |
 |---|---|---|
 | Interface language | **Arabic first**, English toggle | English only |
 | Base direction | **Right-to-left** | Left-to-right |

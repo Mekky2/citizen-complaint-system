@@ -1,97 +1,67 @@
 # Access control
 
-> Who can sign in, what they may do, how the session is held, and how the anonymous public surface is protected.
-> Lifecycle permissions are the transitions in [ticket-workflow.md](ticket-workflow.md); this document is the gate in
-> front of them.
+> Who can sign in, what they may do, how tokens and CORS work, and how citizen inputs and audit trails are handled.
+> Lifecycle transitions live in [ticket-workflow.md](ticket-workflow.md); this document is the gate in front of them.
 
 ## Roles
 
-Three staff roles. Registration is closed: **no endpoint lets anyone outside the administration create an account**.
-A versioned bootstrap script creates the first Super Administrator; every other account is made by one, per
-[SUP-01](../product/user-stories/administrator-reviewer.md#sup-01)–[SUP-03](../product/user-stories/administrator-reviewer.md#sup-03).
+Staff accounts live in **Supabase Auth** (`auth.users`) paired `1:1` with a seeded **`user_profile`** table holding
+`role`, `department_id`, `team_id`, and `is_active` ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
+Public registration is disabled. Super Admin account-management UI (`SUP-01`–`SUP-03`) is deferred to v1.1
+([ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md)); v1 MVP seeds staff accounts directly.
 
 | Role | Scope | May | May not |
 |---|---|---|---|
-| **Super Administrator** | System-wide | Create, edit, disable staff accounts; set a temporary password; assign department or team | Approve, dismiss, assign, verify tickets (not their job) |
-| **Administrator / Reviewer** | One department | Read their department's tickets; approve, dismiss, assign a team, mark Completed-verified tickets; confirm proof; reject proof with a note; override category and severity on flagged tickets | Act on another department's tickets; create accounts |
-| **Maintenance team member** | One team, inside one department | Read tasks assigned to their team; upload proof; mark a task Completed | See or change anything else |
+| **Administrator / Reviewer** (`reviewer`) | One `department_id` | Read their department's tickets (excluding `Received`); approve, dismiss, assign a team, confirm proof, reject proof with a note; override category/severity on flagged tickets | Read or mutate another department's tickets |
+| **Maintenance team member** (`maintenance`) | One `team_id` inside one department | Read tasks assigned to their team; upload proof; mark a task `Completed` (`In Progress → Verifying`) | See or mutate other teams' tasks or reviewer actions |
+| *(Super Administrator — deferred v1.1)* | System-wide | Manage staff accounts via UI in v1.1 | Approve/verify tickets |
 
-The matrix above is derived from the stories, and the one deliberate oddity is real: a Reviewer may both assign and
-verify the same ticket, so one accountable owner carries it end to end
-([ADM-14](../product/user-stories/administrator-reviewer.md#adm-14)). Separation of duties was considered and rejected
-([D11](../decisions/log.md)).
+* A Reviewer may both assign and verify the same ticket ([ADM-14](../product/user-stories/administrator-reviewer.md#adm-14), [D11](../decisions/log.md)).
+* **Server-side scoping:** `department_id` and `team_id` are always loaded from `user_profile` using the verified JWT's
+  `sub` claim and applied inside SQL queries — never trusted from client parameters.
 
-Department scoping is enforced **in the query**, server-side, on every read and every write — not in the UI and not by
-hiding buttons. A department parameter taken from the client is never trusted; it comes from the session.
+## Authentication and CORS
 
-## Session and cross-request forgery
+Because `client-web` and `admin-web` run as two separate Next.js applications alongside FastAPI:
 
-Everything is served from one origin, so the session is a cookie and the CSRF defence is a custom header:
-
-* Cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/`, holding an opaque session reference or a short-lived
-  signed token. Not readable by page scripts.
-* Every mutating request must carry a custom request header (for example `X-Requested-With`). A cross-origin form
-  cannot set it without a CORS preflight, which the browser blocks. Current guidance treats `SameSite` as
-  defence-in-depth and explicitly allows the custom-header technique for formless APIs — this system is formless for
-  staff, so that pairing applies.
-* `Origin`/`Sec-Fetch-Site` are verified server-side on mutating requests. Path-based exemptions are avoided: Starlette
-  before 1.0.1 had a published Host-header flaw (CVE-2026-48710) that poisoned `request.url.path` and bypassed
-  path-based security checks, so a lockfile that regresses is itself a security defect.
-* Password hashing is argon2id. Session invalidation on logout, on password change, and on admin disable.
-
-## Credential recovery
-
-A Super Administrator sets a temporary password, shown once, and the account is forced to change it at next sign-in.
-There is no email-based reset: no sending domain, no SMTP provider and no token flow exists in v1. If the bootstrap
-Super Administrator's own password is lost, re-running the bootstrap script against the database is the documented
-recovery path — which is why the script is idempotent and versioned rather than a one-off.
+* `admin-web` signs users in with **Supabase Auth** and attaches `Authorization: Bearer <access_token>` to every staff
+  API request.
+* FastAPI verifies the JWT signature and expiry using the Supabase JWT secret, checks `user_profile.is_active`, and
+  injects the resolved staff context into route handlers.
+* FastAPI configures `CORSMiddleware` with an explicit origin allowlist (`client-web` and `admin-web` localhost URLs,
+  or Railway origins in production) rather than `*` with credentials.
+* Custom `argon2id` password hashing, `HttpOnly` session cookies, and custom-header CSRF middleware are not needed with
+  Bearer-token auth ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)).
 
 ## Identity fields
 
-Egyptian national ID numbers are validated **structurally**, not authoritatively. The published structure is: a century
-digit, a `YYMMDD` birth date, a two-digit governorate-of-registration code (with defined gaps and `88` for registrations
-outside the republic), a four-digit serial whose penultimate digit encodes gender, and a check digit.
+Egyptian national ID numbers are validated **structurally** as a 14-digit number encoding century digit (`2` or `3`),
+valid `YYMMDD` birth date, and valid governorate code (`[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}` plus
+calendar-date check).
 
-Two things to hold on to. First, there is **no authoritative published check-digit algorithm**: two independent
-community implementations agree on a weighted mod-11, a published proposal instead claims Luhn, and commercial Egyptian
-eKYC vendors state that full check-digit validation requires the registry's private algorithm. So mod-11 is evaluated
-and surfaced as a warning, never used to reject a complaint. Second, the governorate code describes *birth
-registration*, not residence, and must never be used to derive a ticket's department — those are unrelated concepts that
-happen to both be lists.
-
-Consequently [CIT-05](../product/user-stories/citizen.md#cit-05) says "recorded", not "verified": nothing here compares
-an ID against a registry. The rule set itself is written once server-side and mirrored client-side from the generated
-API schema, with a shared vector file of known-good and known-bad IDs tested on both sides
-([deployment.md](deployment.md#testing)).
+* No mod-11 check-digit warning or cross-language test vector suite is required in v1 MVP ([D22](../decisions/log.md),
+  [ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md)).
+* [CIT-05](../product/user-stories/citizen.md#cit-05) records the ID without civil-registry verification
+  ([OQ-4](../decisions/open-questions.md)).
+* Citizen names and national IDs are masked before **every** outbound Groq request ([D21](../decisions/log.md)).
 
 ## Ticket IDs
 
-`ticket_id` is 8 characters from an unambiguous alphabet — no `0`/`O`, no `1`/`I`/`L` — random, not sequential,
-generated on insert with a unique index and a retry on collision. It is the **only** credential an anonymous complaint
-has, so it must not be enumerable, and it must stay short enough to dictate over the phone or copy from a paper form.
-Because it is random it cannot be sorted by value; sorting uses timestamps.
+`ticket_id` is 8 random characters from an unambiguous alphabet (no `0`/`O`, no `1`/`I`/`L`), generated server-side on
+insert with a unique index and collision retry. It is the sole handle for anonymous citizen tracking; sorting uses
+timestamps.
 
-A lost Ticket ID has no recovery path in v1, which is the accepted cost of having no citizen accounts.
+## Public endpoints
 
-## Public endpoints and abuse limits
-
-The anonymous form is the whole public attack surface, and every submission now costs a paid-for-commodity resource:
-the provider allows roughly 25 tickets a day on one model ([analysis-pipeline.md](analysis-pipeline.md#quota-is-the-binding-constraint)).
-
-* Rate limit by client IP and by national ID value, with the limits configurable rather than hard-coded.
-* Reject structurally invalid IDs before any model call, so a scripted submission costs nothing.
-* Escalate to a challenge (Cloudflare Turnstile or equivalent) once an address exceeds the threshold, not on every
-  submission.
-* The tracking lookup is separately rate-limited, and returns one neutral response shape whether the ID is unknown,
-  malformed or not yet visible.
+* Invalid payloads (missing required fields, bad 14-digit ID format, unknown department, > 5 attachments) are rejected
+  with `422` **before** any Groq LLM call runs.
+* `GET /tracking/{ticket_id}` returns status, category, timestamps (and `decline_reason` if `Declined`) only, with a
+  single neutral response shape for unknown or malformed IDs.
+* Cloudflare Turnstile CAPTCHA and multi-tier IP/ID rate limiting are deferred for the local demo
+  ([ADR-0013](../decisions/0013-mvp-scope-trim-for-agent-focus.md)) and should be re-enabled before public Railway
+  launch.
 
 ## Audit log
 
-One append-only table, written **explicitly in the service layer inside the same transaction** as the state change it
-describes: actor, ticket, from, to, reason or note, timestamp.
-
-* Chosen because the actor and the rejection note exist only in the request, which a database trigger cannot see, and
-  because the backend is the only component that writes lifecycle state anyway.
-* Consequence to live with: a new mutation path can forget to write. The Definition of Done item requiring an audit
-  entry on every state change is the control, so it is checked in review, not assumed
-  ([CONTRIBUTING](../../CONTRIBUTING.md)).
+One append-only `audit_log` table written explicitly in FastAPI's service layer **inside the same transaction** as every
+lifecycle state change: `actor_id` (or `system`), `ticket_id`, `from_status`, `to_status`, `note`, `created_at`.

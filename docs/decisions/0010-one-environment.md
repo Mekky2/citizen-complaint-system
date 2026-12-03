@@ -1,6 +1,6 @@
 # 0010 — One deployment environment
 
-- **Status:** Accepted — supersedes the environment model in [0001](0001-monorepo-and-trunk-based-development.md)
+- **Status:** Refined by [0012](0012-supabase-local-and-auth-storage-boundaries.md) — local-first demo (`supabase start` + local services) for v1, with **Railway** designated as the single future production environment
 - **Date:** 2026-11-01
 - **Plan reference:** Phase 0, task 0.1
 

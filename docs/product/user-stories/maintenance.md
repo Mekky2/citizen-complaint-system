@@ -9,8 +9,8 @@ team login, so that every completed task and uploaded proof is attributable.
 * <a id="mnt-01"></a>**[MNT-01] As a maintenance team member**, I want a task list showing only the tasks assigned to
   my team, with the location and description, so that I know exactly where to go and what to repair.
 
-* <a id="mnt-02"></a>**[MNT-02] As a maintenance team member**, I want an in-app notification when a task is assigned
-  to my team, so that I can start without delay.
+* <a id="mnt-02"></a>**[MNT-02] *(Deferred to v1.1 — [ADR-0013](../../decisions/0013-mvp-scope-trim-for-agent-focus.md))* As a maintenance team member**, I want an in-app notification when a task is assigned
+  to my team, so that I can start without delay. *(v1 MVP uses manual refresh on the task list.)*
 
 * <a id="mnt-03"></a>**[MNT-03] As a maintenance team member**, I want to upload photographic evidence or a completion
   report, so that I can prove the work was executed.

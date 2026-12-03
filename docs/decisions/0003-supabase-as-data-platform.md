@@ -1,6 +1,6 @@
 # 0003 — Supabase as the data platform
 
-- **Status:** Accepted — supersedes the self-managed PostgreSQL plan in [0001](0001-monorepo-and-trunk-based-development.md)
+- **Status:** Accepted — refined by [0012](0012-supabase-local-and-auth-storage-boundaries.md) (Supabase Local for v1 demo; Supabase Auth & Storage called directly by frontends while Postgres remains backend-only)
 - **Date:** 2026-10-27 · revised 2026-11-01
 - **Plan reference:** Phase 0
 

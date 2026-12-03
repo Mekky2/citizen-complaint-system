@@ -18,12 +18,15 @@ from the highest in use.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-monorepo-and-trunk-based-development.md) | One repository, trunk-based development | Accepted; parts superseded |
-| [0002](0002-four-part-code-structure.md) | Four units: backend, agents, client-web, admin-web | Accepted |
-| [0003](0003-supabase-as-data-platform.md) | Supabase as the data platform, backend-only access | Accepted |
+| [0002](0002-four-part-code-structure.md) | Four units: backend, agents, client-web, admin-web | Accepted; UI framework superseded by 0011 |
+| [0003](0003-supabase-as-data-platform.md) | Supabase as the data platform, backend-only DB access | Accepted; refined by 0012 |
 | [0004](0004-async-analysis-with-a-postgres-job-queue.md) | Validation synchronous, analysis asynchronous, Postgres job queue | Accepted |
 | [0005](0005-synchronous-validation-fail-closed.md) | The synchronous consistency check fails closed | Accepted |
 | [0006](0006-langgraph-as-state-machine-not-agent-loop.md) | LangGraph as a state machine; no tool-calling agent loop | Accepted |
 | [0007](0007-cut-rag-from-v1.md) | Knowledge base and citations cut from v1 | Accepted; supersedes D7 |
 | [0008](0008-analytics-is-not-ai.md) | Analytics is deterministic reporting, not generated insight | Accepted |
-| [0009](0009-storage-and-retention.md) | Signed direct upload, public-read objects, keep forever | Accepted |
-| [0010](0010-one-environment.md) | One deployment environment | Accepted; supersedes part of 0001 |
+| [0009](0009-storage-and-retention.md) | Signed direct upload, public-read objects, keep forever | Superseded for v1 MVP by 0012 |
+| [0010](0010-one-environment.md) | One deployment environment | Refined by 0012 (local-first; Railway for prod) |
+| [0011](0011-nextjs-for-both-frontends.md) | Next.js for both frontends (drop SolidStart) | Accepted; supersedes UI framework in 0002 |
+| [0012](0012-supabase-local-and-auth-storage-boundaries.md) | Supabase Local for Postgres/Auth/Storage; Bearer JWT + CORS; local-first demo | Accepted; refines 0003, 0009, 0010 |
+| [0013](0013-mvp-scope-trim-for-agent-focus.md) | MVP scope trim to prioritize the AI agents pipeline | Accepted |

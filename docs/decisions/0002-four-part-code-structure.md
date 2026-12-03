@@ -1,6 +1,6 @@
 # 0002 — Four-part code structure
 
-- **Status:** Accepted — supersedes the repository-layout part of [0001](0001-monorepo-and-trunk-based-development.md)
+- **Status:** Accepted (UI framework choice for `admin-web/` **superseded by [0011](0011-nextjs-for-both-frontends.md)** — both web apps now use Next.js)
 - **Date:** 2026-11-01
 - **Plan reference:** Phase 0
 
@@ -18,8 +18,8 @@ Four top-level directories, one repository.
 |---|---|---|
 | `backend/` | FastAPI application: HTTP surface, persistence, the lifecycle state machine, auth, storage, notifications, audit | Python 3.12 |
 | `agents/` | The analysis pipeline as an **installable library**: the provider adapter, prompts, masking middleware, the LangGraph state machine, plus a worker entrypoint script | Python 3.12 |
-| `client-web/` | The citizen portal — React, Arabic-first right-to-left | Static bundle |
-| `admin-web/` | The staff dashboard — SolidStart, English-only | Static bundle |
+| `client-web/` | The citizen portal — Next.js, Arabic-first right-to-left | Next.js app |
+| `admin-web/` | The staff dashboard — Next.js, English-only (formerly SolidStart; see [0011](0011-nextjs-for-both-frontends.md)) | Next.js app |
 
 Boundaries:
 

@@ -5,17 +5,16 @@
 
 | Doc | Answers |
 |---|---|
-| [architecture.md](architecture.md) | Which components exist, and which of the four units owns each |
+| [architecture.md](architecture.md) | Components, Mermaid flow diagram, and which of the four units owns each |
 | [ticket-workflow.md](ticket-workflow.md) | **The one definition** of the two status layers, the state machine, and how model output becomes ticket status |
-| [analysis-pipeline.md](analysis-pipeline.md) | What the model decides, its vocabulary, its time and call budgets, its quota ceiling, and how it fails |
-| [contracts.md](contracts.md) | The exact messages: what the form sends, what the worker receives and returns, and the internal job endpoints |
-| [data-platform.md](data-platform.md) | Entities, connection discipline, migrations, attachment upload/read/retention |
-| [access-control.md](access-control.md) | Roles and the permission matrix, session and CSRF, identity fields, Ticket IDs, abuse limits, the audit log |
-| [notifications.md](notifications.md) | The four triggers, who receives each, and the SSE constraints that must be built in |
-| [localization.md](localization.md) | Arabic-first right-to-left portal, English dashboard, mixed-direction text rules, output language |
-| [deployment.md](deployment.md) | Two services from one repo, build rules, one environment, CI jobs, the testing strategy |
+| [taxonomy.md](taxonomy.md) | **The locked 4 departments × 4 categories (16 total)** seeded into Postgres |
+| [analysis-pipeline.md](analysis-pipeline.md) | What the model decides, its vocabulary, `SYNC_MODEL`/`PIPELINE_MODEL`, time and call budgets, quota, and failure policy |
+| [contracts.md](contracts.md) | Exact messages: submission, tracking, pipeline in/out, internal job endpoints, Bearer JWT staff API |
+| [data-platform.md](data-platform.md) | Supabase Local entities (`user_profile`, etc.), connection discipline, migrations, direct bucket uploads |
+| [access-control.md](access-control.md) | Roles, Supabase Auth Bearer JWT + CORS, department scoping, 14-digit National ID rules, Ticket IDs, audit log |
+| [notifications.md](notifications.md) | Deferred v1.1 SSE notification spec (v1 MVP uses manual refresh) |
+| [localization.md](localization.md) | Arabic-first RTL Next.js portal, English LTR Next.js dashboard, bidi isolation, English model output |
+| [deployment.md](deployment.md) | Local-first setup (`Supabase Local` + FastAPI + Worker + 2× Next.js), Railway production target, CI & testing |
 
-Reading order for a newcomer: architecture → ticket-workflow → analysis-pipeline → contracts, then whatever the task
-touches. Two documents are load-bearing in the sense that everything else links to them rather than restating them:
-**ticket-workflow.md** owns status vocabulary, **analysis-pipeline.md** owns classification vocabulary. If you are about
-to write a table of states or severities somewhere else, stop and link instead.
+Reading order for a newcomer: `architecture` → `ticket-workflow` → `taxonomy` → `analysis-pipeline` → `contracts`, then
+whatever the task touches.

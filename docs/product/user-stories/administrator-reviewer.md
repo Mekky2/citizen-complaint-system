@@ -7,7 +7,11 @@
 Two personas in one file because the role is one person in this system: the **Super Administrator** onboards staff and
 assigns departments, and the **Administrator / Authority Reviewer** runs the department's queue end to end.
 
-## Super Administrator (system management)
+## Super Administrator (system management — Deferred to v1.1)
+
+> **v1 MVP note ([ADR-0013](../../decisions/0013-mvp-scope-trim-for-agent-focus.md)):** `SUP-01`–`SUP-03` management
+> screens are deferred to v1.1. In v1 MVP, staff accounts and department/team assignments are seeded directly into
+> Supabase Local Auth and `user_profile`.
 
 * <a id="sup-01"></a>**[SUP-01] As a Super Administrator**, I want to create, edit and disable accounts for
   Administrators and Reviewers so that new municipal staff can be onboarded. *(There is no public registration:
@@ -28,8 +32,9 @@ assigns departments, and the **Administrator / Authority Reviewer** runs the dep
   analysis are kept out of this list so the ordering is never misleading —
   see [ticket workflow](../../tech/ticket-workflow.md#queue-visibility).)*
 
-* <a id="adm-02"></a>**[ADM-02] As an Administrator/Reviewer**, I want in-app notifications when a ticket arrives in
-  my department or moves to `Verifying`, so that I can act without refreshing the page.
+* <a id="adm-02"></a>**[ADM-02] *(Deferred to v1.1 — [ADR-0013](../../decisions/0013-mvp-scope-trim-for-agent-focus.md))* As an Administrator/Reviewer**, I want in-app notifications when a ticket arrives in
+  my department or moves to `Verifying`, so that I can act without refreshing the page. *(v1 MVP uses a manual refresh
+  button on the queue.)*
 
 * <a id="adm-03"></a>**[ADM-03] As an Administrator/Reviewer**, I want the generated severity for each ticket
   (`Critical`, `High`, `Medium`, `Low`) so that I can put public-safety hazards ahead of routine work.
@@ -79,7 +84,8 @@ assigns departments, and the **Administrator / Authority Reviewer** runs the dep
 
 ## Reporting
 
-* <a id="adm-15"></a>**[ADM-15] As an Administrator/Reviewer**, I want graphs, counts and reports generated from my
+* <a id="adm-15"></a>**[ADM-15] *(Deferred to v1.1 — [ADR-0013](../../decisions/0013-mvp-scope-trim-for-agent-focus.md))* As an Administrator/Reviewer**, I want graphs, counts and reports generated from my
   department's ticket data — volume by category, severity and status, time to close, rework rate — so that I can track
   efficiency, spot recurring problems and justify infrastructure decisions.
-  *(Deterministic aggregates, not generated insight; the figures must match a manual count on the same data.)*
+  *(v1 MVP replaces the dedicated reporting page with 4 simple count KPI cards above the Department Queue; full
+  deterministic reporting remains planned for v1.1 per [ADR-0008](../../decisions/0008-analytics-is-not-ai.md).)*

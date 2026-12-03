@@ -1,91 +1,58 @@
-# Build, deploy and test
+# Run locally, deploy, and test
 
-> How the four units become running things, and how they are checked. Repository layout is
-> [structure.md](../structure.md); the database-side migration rules are in [data-platform.md](data-platform.md#migrations).
+> How the four units plus Supabase Local run for the v1 demo, how they map to **Railway** if promoted to production,
+> and how they are tested. Repository layout is [structure.md](../structure.md); database rules are in
+> [data-platform.md](data-platform.md).
 
-## Runtime topology
+## v1 Runtime topology (Local-first demo)
 
-Two services, one origin.
+All components run locally on one developer machine via `supabase start` and four local processes (or Docker Compose):
 
-| Service | Contains | Notes |
-|---|---|---|
-| **api** | FastAPI: staff and public endpoints, session and CSRF, state machine, audit writes, job claiming, storage minting, SSE — **and** the two static bundles mounted at `/` (portal) and `/dashboard/` | Serves everything a browser touches, so there is one origin and no CORS. |
-| **worker** | The pipeline entrypoint from `agents` | Long-running, polls for claimed work. Holds no database credential. |
+| Service / Process | Stack | Default local port | Role |
+|---|---|---|---|
+| **Supabase Local** | Docker (`supabase start`) | Postgres `54322`, Studio `54323`, API/Auth/Storage `54321` | Relational DB, staff Auth (JWT), `complaints` & `proofs` Storage buckets |
+| **api (`backend/`)** | FastAPI (Python 3.12, `uvicorn`) | `8000` | HTTP API, JWT verification, sync AI validation, state machine, audit log, `/internal/jobs/*` |
+| **worker (`agents/`)** | Python 3.12 (`python -m agents.worker`) | — (polls `localhost:8000`) | LangGraph 3-step async pipeline; holds no DB credentials |
+| **portal (`client-web/`)** | Next.js (Node 20+) | `3000` | Arabic-first RTL citizen submission (`react-leaflet`) & tracking |
+| **dashboard (`admin-web/`)** | Next.js (Node 20+) | `3001` | English LTR 3-screen staff triage, maintenance & verification UI |
 
-Hosting is a single paid account with a flat monthly plan that includes usage credit; both services run there.
-Static bundles are built into the api image rather than given their own host — a third service would cost money and
-buy nothing, and same-origin is what makes the cookie session simple
-([access-control.md](access-control.md#session-and-cross-request-forgery)).
+## Future production target (Railway)
 
-## Build rules that are easy to get wrong
+If the project moves past the local course demo into production ([ADR-0012](../decisions/0012-supabase-local-and-auth-storage-boundaries.md)):
+* Deploy **api** (`backend/` + `agents/`) and **worker** (`agents/`) as two Railway services built from repository-root
+  context so both share the exact same `agents/` package commit.
+* Deploy `client-web/` and `admin-web/` as Next.js services on Railway (or static/edge hosts) with FastAPI
+  `CORSMiddleware` allowlisting their production URLs.
+* Point `DATABASE_URL`, Supabase Auth URL/JWT secret, and Storage endpoints to a hosted Supabase instance (or self-hosted
+  Supabase reachable from Railway) and enable pre-production hardening ([OQ-3](../decisions/open-questions.md),
+  [OQ-7](../decisions/open-questions.md), [OQ-8](../decisions/open-questions.md)).
 
-* **The monorepo build context.** Both images need `backend/` *and* `agents/`, because the api imports the pipeline
-  library. A per-service "root directory" setting pulls only that directory and silently excludes the sibling package,
-  so it must not be used: both images build from repository-root context with an explicit Dockerfile path per service.
-  The documented package-manager pattern is a frozen sync, copy of all members, then a locked non-editable sync, with a
-  multi-stage copy of the virtual environment only.
-* **Two lockfiles-in-spirit, one version truth.** `agents` is a path/workspace dependency of `backend`, so a version
-  mismatch between the api image and the worker image is possible and fails silently — the api would run an older
-  prompt than the worker. Both images are built from the same commit in CI and the lockfile is committed.
-* **Toolchain versions.** SolidStart 2.x requires Node **24 or newer**; Vite 8 requires Node 20.19+/22.12+. Python is
-  3.12. A CI image pinned to an older Node fails on the dashboard build for a reason that looks unrelated to the change
-  that broke it.
-* **Dashboard static export.** The build sets a *preset* that skips the server bundle and emits only public files, and
-  pre-renders the app's routes. Three base-path settings must agree — the bundler's base, the server layer's base URL,
-  and the router's base — and sub-path support in this stack was only fixed in August 2026, so a deep-link smoke test is
-  part of the pipeline, not a manual step. Because there is no server in front of the bundle, the api must rewrite
-  unmatched `/dashboard/*` paths to the dashboard's `index.html`; without it a refresh on any page except the landing
-  route 404s.
-* **The dashboard cannot use the framework's server half.** Server functions, actions, API routes, sessions and
-  middleware all live in the server bundle that static export discards. Every data call is plain `fetch` against the
-  api, and session/CSRF handling is the api's job. Writing a server function in `admin-web` compiles and then does
-  nothing useful.
-
-## Environments
-
-**One.** One database project, one host, one deployment. The historical three-environment model in the original ADR is
-superseded because nothing backed it: there was one database and the staging tag deployed to no data
-([ADR-0010](../decisions/0010-one-environment.md)).
-
-Consequences to accept knowingly: migrations run against live data, a bad deploy is immediately visible, and rollback
-means redeploying the previous version — schema rollback is a written-down migration, not a rebuilt environment.
-
-## CI
-
-Tests only; the host deploys on merge.
+## CI jobs
 
 | Job | Runs | Triggers |
 |---|---|---|
-| `backend` | ruff lint + format check, mypy, pytest against the api | path-filtered on `backend/`, `agents/`, lockfile |
-| `agents` | pipeline unit tests against recorded fixtures, PII-boundary tests | path-filtered on `agents/` |
-| `client-web` | typecheck, lint, build, unit tests | path-filtered on `client-web/` |
-| `admin-web` | typecheck, lint, **static export plus a deep-link render check**, build | path-filtered on `admin-web/` |
-| `contract` | regenerate the client API schema from the api and diff it against the committed generated file | path-filtered on `backend/` |
+| `backend` | `ruff` lint/format, `mypy`, `pytest` (state machine, scoping, JWT, endpoints) | `backend/`, `agents/`, lockfile |
+| `agents` | `pytest` offline replay fixtures + PII-boundary test | `agents/` |
+| `client-web` | TypeScript check, lint, `next build` | `client-web/` |
+| `admin-web` | TypeScript check, lint, `next build` | `admin-web/` |
 
-Pull requests are not deployed. There is no preview environment, so interface work is reviewed in the PR diff and then
-on the running instance — the accepted cost of one environment. Public repositories keep free runner minutes, so the
-five jobs above are affordable on the plan in use.
-
-## Testing
+## Testing strategy
 
 | Layer | Tooling | What it proves |
 |---|---|---|
-| Unit | pytest | State machine refuses every transition not in its table; category belongs to its department; masking patterns catch Arabic and Latin forms. |
-| Integration | pytest + an ASGI transport client against the real api, one shared database with transaction rollback | Status codes, audit rows written in-transaction, department isolation, rate limits, cookie + custom-header session behaviour. |
-| Contract / cross-language | A committed **vector file** of known-good and known-bad national IDs, plus seeded complaint shapes | The same rule set passes in both languages; the generated client schema matches the server's. |
-| Pipeline | Recorded provider cassettes replayed offline; a live run only when prompts change | Deterministic eval without consuming the day's token ceiling. |
-| Privacy boundary | An outbound-transport mock that captures the request body and asserts that no known name or ID appears, and that only allow-listed fields are present | The masking middleware actually runs. This is the only deterministic version of this test. |
-| End-to-end | One browser project (a single browser engine, cached binaries) for the flows an API-level test cannot prove | Cookie session persistence, header injection through a real request, map pin → coordinates → submit, notification badge appearing, photo preview, right-to-left layout. |
-| Load | Run manually before a deadline, not in CI | Sized to the provider's requests-per-minute and tokens-per-day ceiling, so a failure is attributed correctly instead of blamed on our code. |
-
-Aggregate reporting logic is tested with plain SQL against seeded rows rather than in the browser: the plan's exit
-criterion is that figures match a manual count, which a deterministic query test proves and a screenshot cannot.
+| **Unit (`backend`)** | `pytest` | State machine rejects invalid transitions; department/category membership; 14-digit National ID structural + date validation. |
+| **Integration (`backend`)** | `pytest` + ASGI client against local Postgres | Status codes (`201`, `409`, `422`, `503`), in-transaction `audit_log`, JWT + `user_profile` department/team isolation, `/internal/jobs/*` claiming & lease expiry. |
+| **Pipeline (`agents`)** | Offline recorded Groq fixtures | Enum-constrained JSON outputs, call/time budget enforcement, loop guard, circuit breaker, `Failed` degradation without raising. |
+| **Privacy boundary (`agents`)** | Outbound HTTP transport mock | Zero raw citizen names or national IDs appear in any outbound Groq request body (sync or async). |
+| **Demo E2E rehearsal** | Manual / Playwright walkthrough | Happy path (`Received → Done`), sync `409` decline, `Dismissed`, `Needs manual review` override, and `Verifying → In Progress` rework loop. |
 
 ## Configuration
 
-Every tunable value is read from the environment at startup and documented in one settings module: the two timeouts and
-call budgets, lease and attempt counts, rate-limit thresholds, upload limits and allowed types, recompression target,
-provider name and model per step, notification heartbeat interval. Nothing in the state machine or the limits is
-hard-coded, which is also a Definition of Done item.
+Every tunable value is read from environment variables in one settings module (never hard-coded):
+* `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET`, `SUPABASE_SERVICE_ROLE_KEY`
+* `GROQ_API_KEY`, `SYNC_MODEL`, `PIPELINE_MODEL`
+* `SYNC_TIMEOUT_SECONDS` (default `5`), `PIPELINE_TIMEOUT_SECONDS` (default `30`), `STEP_TIMEOUT_SECONDS` (default `10`)
+* `MAX_CALLS_PER_TICKET` (default `6`), `MAX_CALLS_PER_STEP` (default `2`), `JOB_LEASE_SECONDS` (default `90`), `MAX_JOB_ATTEMPTS` (default `2`)
+* `WORKER_SHARED_SECRET`, `CORS_ORIGINS`
 
-Secrets live only in the git-ignored local environment file and in the host's secret store. The repository is public.
+Secrets stay in git-ignored `.env` files only.
