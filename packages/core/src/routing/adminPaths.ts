@@ -17,6 +17,7 @@ export function toAdminRoutePath(path: string): AdminRoutePath {
 
 export const ADMIN_ROUTE_PATTERNS = {
   queue: '/',
+  tickets: '/tickets',
   ticketDetail: '/tickets/:id',
   maintenance: '/maintenance',
   login: '/login',
@@ -24,6 +25,7 @@ export const ADMIN_ROUTE_PATTERNS = {
 
 export const ALLOWED_ADMIN_PATHS: ReadonlySet<string> = new Set([
   ADMIN_ROUTE_PATTERNS.queue,
+  ADMIN_ROUTE_PATTERNS.tickets,
   ADMIN_ROUTE_PATTERNS.maintenance,
   ADMIN_ROUTE_PATTERNS.login,
 ]);
@@ -54,6 +56,9 @@ export function isAllowedAdminPath(path: string): boolean {
 export const adminPaths = {
   queue(): AdminRoutePath {
     return toAdminRoutePath(ADMIN_ROUTE_PATTERNS.queue);
+  },
+  tickets(): AdminRoutePath {
+    return toAdminRoutePath(ADMIN_ROUTE_PATTERNS.tickets);
   },
   ticketDetail(id: TicketId | string): AdminRoutePath {
     return toAdminRoutePath(`/tickets/${encodeURIComponent(id.trim())}`);

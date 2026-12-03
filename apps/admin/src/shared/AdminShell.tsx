@@ -5,7 +5,6 @@ import {
   defineStaffAbility,
   formatStaffRole,
   getDepartmentLabel,
-  isAllowedAdminPath,
   type UserProfile,
 } from '@ccs/core';
 import {
@@ -54,14 +53,13 @@ export function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const queuePath = adminPaths.queue();
+  const ticketsPath = adminPaths.tickets();
   const maintenancePath = adminPaths.maintenance();
-  const loginPath = adminPaths.login();
 
   const isMaintenanceActive =
     pathname === maintenancePath || pathname.startsWith(`${maintenancePath}/`);
-  const isQueueActive =
-    pathname === queuePath ||
-    (isAllowedAdminPath(pathname) && !isMaintenanceActive && pathname !== loginPath);
+  const isTicketDetailActive = pathname === ticketsPath || pathname.startsWith(`${ticketsPath}/`);
+  const isQueueActive = pathname === queuePath;
 
   const departmentLabel = profile.department_key
     ? getDepartmentLabel(profile.department_key, 'en')
@@ -79,6 +77,16 @@ export function AdminShell({
       icon: 'layoutDashboard',
       active: isQueueActive,
       ...(openQueueCount !== undefined ? { badgeCount: openQueueCount } : {}),
+    });
+  }
+
+  if (ability.can('read', 'Ticket')) {
+    navItems.push({
+      key: 'ticket-detail',
+      label: 'Report Details & Approval',
+      href: ticketsPath,
+      icon: 'clipboardCheck',
+      active: isTicketDetailActive,
     });
   }
 
