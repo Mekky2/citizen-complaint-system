@@ -21,14 +21,6 @@ jobs:
     defaults:
       run:
         working-directory: apps/backend
-    env:
-      CCS_ENV: test
-      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
-      JWT_SECRET_KEY: ci-only-not-a-real-secret-32chars-min
-      AI_SERVICE_SHARED_SECRET: ci-only-not-a-real-secret-32chars-min
-      SUPABASE_URL: https://ci-sb.example.invalid
-      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
-      SUPABASE_SECRET_KEY: sb_secret_ci_placeholder
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

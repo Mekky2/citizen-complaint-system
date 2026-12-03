@@ -8,6 +8,21 @@ from app.core.config import Settings as CoreSettings
 from app.core.config import get_settings as core_get_settings
 
 
+@pytest.fixture(autouse=True)
+def _clear_ssot_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure host or CI env vars do not mask Settings(_env_file=None) default tests."""
+    for var in (
+        "CCS_ENV",
+        "JWT_SECRET_KEY",
+        "AI_SERVICE_SHARED_SECRET",
+        "DATABASE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "SUPABASE_SECRET_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+
 def _non_dev_valid_kwargs(**overrides: str) -> dict[str, str]:
     base = {
         "ccs_env": "production",
