@@ -682,16 +682,17 @@ def _serialize_maintenance_task(
 def list_maintenance_tasks(
     db: Session, current_user: CurrentUser
 ) -> list[StaffMaintenanceTaskOut]:
+    is_admin = _is_global_admin(current_user)
     team_ids = _user_team_ids(db, current_user)
-    if not team_ids:
+    if not is_admin and not team_ids:
         return []
 
-    tasks = (
-        db.query(MaintenanceTask)
-        .filter(MaintenanceTask.team_id.in_(team_ids))
-        .order_by(MaintenanceTask.attempt_number.desc(), MaintenanceTask.updated_at.desc())
-        .all()
-    )
+    task_query = db.query(MaintenanceTask)
+    if not is_admin:
+        task_query = task_query.filter(MaintenanceTask.team_id.in_(team_ids))
+    tasks = task_query.order_by(
+        MaintenanceTask.attempt_number.desc(), MaintenanceTask.updated_at.desc()
+    ).all()
     latest_by_ticket: dict[uuid.UUID, MaintenanceTask] = {}
     for task in tasks:
         if task.ticket_id not in latest_by_ticket:
@@ -714,17 +715,13 @@ def list_maintenance_tasks(
         ):
             matched_tickets[t.id] = t
 
-    # Include seeded demo tickets in the same department that do not yet have a MaintenanceTask row.
-    if current_user.department_id is not None:
-        dept_tickets = (
-            db.query(Ticket)
-            .filter(
-                Ticket.department_id == current_user.department_id,
-                Ticket.status.in_(active_statuses),
-            )
-            .all()
-        )
-        for t in dept_tickets:
+    # Include seeded demo tickets (all departments for super_admin/admin, else caller's department)
+    # that do not yet have a MaintenanceTask row.
+    if is_admin or current_user.department_id is not None:
+        dept_query = db.query(Ticket).filter(Ticket.status.in_(active_statuses))
+        if not is_admin:
+            dept_query = dept_query.filter(Ticket.department_id == current_user.department_id)
+        for t in dept_query.all():
             if t.id in matched_tickets:
                 continue
             existing_any = (
@@ -735,6 +732,11 @@ def list_maintenance_tasks(
 
     if not matched_tickets:
         return []
+
+    dept_team_fallback: dict[uuid.UUID, str] = {}
+    if is_admin:
+        for team_row in db.query(MaintenanceTeam).order_by(MaintenanceTeam.created_at.asc()).all():
+            dept_team_fallback.setdefault(team_row.department_id, str(team_row.id))
 
     _, cat_map = _load_taxonomy_maps(db)
     status_order = {
@@ -755,6 +757,13 @@ def list_maintenance_tasks(
         else:
             raw_cat = cat_map.get(t.category_id) if t.category_id else None
             cat_key = raw_cat if raw_cat in CATEGORY_TO_DEPARTMENT else None
+            fallback_team_id = (
+                str(team_ids[0])
+                if team_ids
+                else dept_team_fallback.get(
+                    t.department_id, "00000000-0000-0000-0000-000000000000"
+                )
+            )
             results.append(
                 StaffMaintenanceTaskOut(
                     ticket_id=resolve_ticket_code(t),
@@ -767,7 +776,7 @@ def list_maintenance_tasks(
                         lon=t.lng,
                         address_text=t.address,
                     ),
-                    team_id=str(team_ids[0]),
+                    team_id=fallback_team_id,
                     rejection_note=t.rejection_note,
                     completion_report=t.completion_report,
                     attachments=_project_attachments(db, t),
@@ -788,8 +797,9 @@ def complete_maintenance_task(
     if ticket is None:
         raise TicketNotFoundError()
 
+    is_admin = _is_global_admin(current_user)
     team_ids = _user_team_ids(db, current_user)
-    if not team_ids:
+    if not is_admin and not team_ids:
         raise DepartmentScopeForbiddenError(
             "You are not assigned to a maintenance team.",
             field="team_id",
@@ -797,19 +807,20 @@ def complete_maintenance_task(
         )
 
     latest_task = _latest_task_for_ticket(db, ticket.id)
-    if latest_task is None:
-        if current_user.department_id is None or ticket.department_id != current_user.department_id:
+    if not is_admin:
+        if latest_task is None:
+            if current_user.department_id is None or ticket.department_id != current_user.department_id:
+                raise DepartmentScopeForbiddenError(
+                    "You can only complete tasks assigned to your maintenance team.",
+                    field="team_id",
+                    violation="team_scope_forbidden",
+                )
+        elif latest_task.team_id not in team_ids:
             raise DepartmentScopeForbiddenError(
                 "You can only complete tasks assigned to your maintenance team.",
                 field="team_id",
                 violation="team_scope_forbidden",
             )
-    elif latest_task.team_id not in team_ids:
-        raise DepartmentScopeForbiddenError(
-            "You can only complete tasks assigned to your maintenance team.",
-            field="team_id",
-            violation="team_scope_forbidden",
-        )
 
     _transition_ticket_atomic(
         db,
@@ -825,9 +836,23 @@ def complete_maintenance_task(
         ticket.completion_report = payload.completion_report
 
     if latest_task is None:
+        assigned_team_id = team_ids[0] if team_ids else None
+        if assigned_team_id is None:
+            dept_team = (
+                db.query(MaintenanceTeam)
+                .filter(MaintenanceTeam.department_id == ticket.department_id)
+                .first()
+            )
+            if dept_team is None:
+                raise DepartmentScopeForbiddenError(
+                    "No maintenance team exists for this department.",
+                    field="team_id",
+                    violation="team_scope_forbidden",
+                )
+            assigned_team_id = dept_team.id
         latest_task = MaintenanceTask(
             ticket_id=ticket.id,
-            team_id=team_ids[0],
+            team_id=assigned_team_id,
             assigned_by=current_user.id,
             attempt_number=1,
             status=TaskStatus.pending_verification,

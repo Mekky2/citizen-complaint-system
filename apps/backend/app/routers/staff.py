@@ -139,7 +139,7 @@ def verify_reject(
 
 @router.get("/maintenance/tasks", response_model=list[StaffMaintenanceTaskOut])
 def list_maintenance_tasks(
-    current_user: CurrentUser = Depends(require_role("maintenance")),
+    current_user: CurrentUser = Depends(require_role("maintenance", "admin", "super_admin")),
     db: Session = Depends(get_db),
 ) -> list[StaffMaintenanceTaskOut]:
     return staff_service.list_maintenance_tasks(db, current_user)
@@ -152,7 +152,7 @@ def list_maintenance_tasks(
 def complete_maintenance_task(
     ticket_id: TicketIdPath,
     payload: CompleteTaskIn,
-    current_user: CurrentUser = Depends(require_role("maintenance")),
+    current_user: CurrentUser = Depends(require_role("maintenance", "admin", "super_admin")),
     db: Session = Depends(get_db),
 ) -> StaffMaintenanceTaskOut:
     return staff_service.complete_maintenance_task(db, current_user, ticket_id, payload)

@@ -160,7 +160,9 @@ def test_system_and_health_endpoints_strict_schemas(
     KeyUsageMatrix.model_validate(usage_resp.json())
 
 
-def test_portal_and_all_staff_endpoint_contracts(client: TestClient, db, monkeypatch) -> None:
+def test_portal_and_all_staff_endpoint_contracts(
+    client: TestClient, db, monkeypatch, admin_token: str
+) -> None:
     # Stub synchronous LLM consistency check to avoid burning live quota during integration tests
     rt = get_runtime()
 
@@ -268,13 +270,26 @@ def test_portal_and_all_staff_endpoint_contracts(client: TestClient, db, monkeyp
     teams = [StaffMaintenanceTeamOut.model_validate(t) for t in teams_resp.json()]
     assert any(t.id == str(roads_team.id) for t in teams)
 
-    # 5. Cross-department reviewer receives 403 ErrorEnvelope
+    # 5. Cross-department reviewer receives 403 ErrorEnvelope; reviewer denied maintenance; admin allowed
     cross_resp = client.get(
         f"/api/v1/staff/tickets/{roads_code}",
         headers=auth_headers(water_rev_token),
     )
     assert cross_resp.status_code == 403
     ErrorEnvelope.model_validate(cross_resp.json())
+
+    rev_maint_resp = client.get(
+        "/api/v1/staff/maintenance/tasks",
+        headers=auth_headers(roads_rev_token),
+    )
+    assert rev_maint_resp.status_code == 403
+
+    admin_maint_resp = client.get(
+        "/api/v1/staff/maintenance/tasks",
+        headers=auth_headers(admin_token),
+    )
+    assert admin_maint_resp.status_code == 200
+    [StaffMaintenanceTaskOut.model_validate(item) for item in admin_maint_resp.json()]
 
     # 6. Full staff -> maintenance -> reviewer verification lifecycle
     detail_resp = client.get(
