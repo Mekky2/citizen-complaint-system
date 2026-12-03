@@ -29,7 +29,7 @@ database/schema change):
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import func
@@ -46,7 +46,6 @@ from app.schemas.maintenance import (
 )
 from app.services.common import get_user_role, write_audit_log
 from app.services.tickets import get_ticket, transition_ticket_status
-
 
 TECHNICIAN_ROLE_NAME = "technician"
 _TASK_OVERSIGHT_ROLES = ("admin", "supervisor")
@@ -440,10 +439,10 @@ def update_task_status(
         task.notes = notes
 
     if new_status == TaskStatus.in_progress and task.started_at is None:
-        task.started_at = datetime.now(timezone.utc)
+        task.started_at = datetime.now(UTC)
 
     if new_status == TaskStatus.pending_verification:
-        task.completed_at = datetime.now(timezone.utc)
+        task.completed_at = datetime.now(UTC)
 
     ticket = get_ticket(db, task.ticket_id)
 

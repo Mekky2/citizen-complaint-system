@@ -1,6 +1,6 @@
+import mimetypes
 from pathlib import Path
 from uuid import UUID
-import mimetypes
 
 from fastapi import HTTPException, UploadFile, status
 

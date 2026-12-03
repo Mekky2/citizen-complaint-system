@@ -1,6 +1,6 @@
-import app.main as main_module
 from fastapi.testclient import TestClient
 
+import app.main as main_module
 from app.core.config import get_settings
 from app.main import app
 

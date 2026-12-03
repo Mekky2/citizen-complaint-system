@@ -262,7 +262,7 @@ def test_my_tasks_only_lists_own_teams(
     )
     dept_id = dept_resp.json()["id"]
     team_id = make_team(client, admin_token, dept_id)
-    other_team_id = make_team(client, admin_token, dept_id)
+    make_team(client, admin_token, dept_id)
     tech_id, _, tech_token = make_technician(client, admin_token)
     client.post(
         f"/api/v1/maintenance/teams/{team_id}/members",

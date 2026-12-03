@@ -1,6 +1,7 @@
 from getpass import getpass
+
 from app.db import SessionLocal
-from app.models.identity import User, Role, UserRole
+from app.models.identity import Role, User, UserRole
 from app.security.hashing import hash_password
 
 db = SessionLocal()
