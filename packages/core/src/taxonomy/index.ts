@@ -234,7 +234,22 @@ export function getDepartmentCategories(department: DepartmentKey): readonly Cat
   return TAXONOMY_DEPARTMENTS[department].categories;
 }
 
-export function getDepartmentLabel(department: DepartmentKey, locale: Locale = 'en'): string {
+const UNCLASSIFIED_DEPARTMENT_LABEL: Readonly<Record<Locale, string>> = {
+  en: 'Unclassified',
+  ar: 'غير مصنّف',
+};
+
+/**
+ * Department label, tolerant of an untriaged ticket whose `department` is null
+ * (a citizen's freshly submitted complaint has no department until triage).
+ */
+export function getDepartmentLabel(
+  department: DepartmentKey | null | undefined,
+  locale: Locale = 'en',
+): string {
+  if (!department) {
+    return UNCLASSIFIED_DEPARTMENT_LABEL[locale];
+  }
   return TAXONOMY_DEPARTMENTS[department].label[locale];
 }
 

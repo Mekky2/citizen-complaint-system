@@ -26,7 +26,7 @@ Stable behavioral rules, independent of version, channel, or phase.
 
 | Dimension | Active | Recognized by — what the value governs | Out of scope — do not read or apply |
 |---|---|---|---|
-| Version | `v1 MVP` (`docs/plan.md` v4.0, Phases 0–9, 27 active stories) | Active implementation across `apps/backend/`, `packages/agents/`, `packages/core/`, `packages/ui/`, `apps/portal/`, `apps/admin/`, `supabase/`, and `docs/` (`ADR-0011`–`0014`) | `v1.1` deferred features: RAG/citations (`ADR-0007`), AI analytics (`ADR-0008`), Super Admin CRUD UI (`SUP-01..03`), SSE notifications (`ADM-02`, `MNT-02`), Reporting page (`ADM-15`), Turnstile, reverse-geocoding, mod-11 ID check-digit warnings, signed upload URLs & ingest recompression, and Stitch prototype extras |
+| Version | `v1 MVP` (`docs/plan.md` v4.0, Phases 0–9, 27 active stories) | Active implementation across `apps/backend/`, `packages/agents/`, `packages/core/`, `packages/ui/`, `apps/portal/`, `apps/admin/`, `supabase/`, and `docs/` (`ADR-0011`–`0016`) | `v1.1` deferred features: RAG/citations (`ADR-0007`), AI analytics (`ADR-0008`), Super Admin CRUD UI (`SUP-01..03`), SSE notifications (`ADM-02`, `MNT-02`), Reporting page (`ADM-15`), Turnstile, reverse-geocoding, mod-11 ID check-digit warnings, signed upload URLs & ingest recompression, and Stitch prototype extras |
 | Deployment mode | `Local-first demo (Supabase Local)` | `bunx supabase start --agent no` (Docker) on localhost (`54321`/`54322`/`54323`, Publishable + Secret keys), local FastAPI (`8000`), standalone `packages/agents` worker, and Turbo + Bun Next.js dev servers (`3000` portal, `3001` admin) | Cloud multi-environment setups, SolidStart static-export rewrites, legacy Supabase `anon`/`service_role` keys, and live Railway production configs (Railway is documented as future production target only) |
 
 Never mix requirements, schemas, or rules across active and deferred dimensions. Treat deferred `v1.1` scope as absent during `v1 MVP` implementation.
@@ -51,7 +51,7 @@ Never mix requirements, schemas, or rules across active and deferred dimensions.
 | `docs/tech/access-control.md` | Staff roles, Supabase Auth JWT + CORS, server-side SQL scoping, 14-digit National ID rules, audit log |
 | `docs/tech/localization.md` | Arabic-first RTL `apps/portal`, English-only LTR `apps/admin`, `dir="auto"` bidi isolation, English AI output |
 | `docs/tech/deployment.md` | Local runbook (`bunx supabase`, Turbo + Bun), Railway future production mapping, CI jobs, test layers, and env variable list |
-| `docs/decisions/README.md` | Index of ADRs (`0001`–`0014`), `log.md`, and `open-questions.md` |
+| `docs/decisions/README.md` | Index of ADRs (`0001`–`0016`), `log.md`, and `open-questions.md` |
 | `docs/reference/mantine_llms.txt` | Primary reference index for Mantine UI setup, RTL, components, forms, and styles |
 
 *Reusable units index (`UNITS.md`):* none recorded yet; until one exists, search the relevant unit before creating a new helper or component (Section 17).
@@ -80,7 +80,7 @@ All procedural and policy rules live **inline** in this section by user choice. 
 ### 3.2 Execution & Tooling
 - **Shell:** PowerShell on Windows. Run **one command at a time** — avoid fragile chaining (`&&`/`||`) and complex pipes that hide non-zero exit codes or hang on interactive prompts. Always pass non-interactive flags.
 - **Python (`apps/backend/`, `packages/agents/`):** Use **`uv`** with **`hatchling`** build backend and project-local `.venv` exclusively (`uv sync`, `uv run pytest`, `uv run ruff check`, `uv run mypy`). Never invoke global `pip` or `python` directly.
-- **JavaScript / TypeScript Monorepo (`apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`, `scripts/`):** Use **`bun`**, **`bunx`**, **`turbo`**, and **`biome`** exclusively (`bun install`, `bun run dev`, `bun run build`, `bun run check`, `bunx supabase`). `bun run check` executes `biome check .` plus `scripts/check.ts` (4 static gates: `GATE-ENV-SSOT`, `GATE-UI-SEAM`, `GATE-NO-STRING-ROUTING`, `GATE-NO-MOCK-DATA`). Operational root scripts: `bun run env:run`, `bun run seed`, `bun run user:create`, `bun run user:delete`. Never use `npm`, `npx`, `pnpm`, `yarn`, `eslint`, `oxlint`, or `prettier`.
+- **JavaScript / TypeScript Monorepo (`apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`, `scripts/`):** Use **`bun`**, **`bunx`**, **`turbo`**, and **`biome`** exclusively (`bun install`, `bun run dev`, `bun run build`, `bun run check`, `bunx supabase`). `bun run check` executes `biome check .` plus `scripts/check.ts` (4 static gates: `GATE-ENV-SSOT`, `GATE-UI-SEAM`, `GATE-NO-STRING-ROUTING`, `GATE-NO-MOCK-DATA`). Operational root scripts: `bun run env:run`, `bun run seed`, `bun run user:create`, `bun run user:delete`. Never use `npm`, `npx`, `pnpm`, `yarn`, `eslint`, `oxlint`, or `prettier` — sole exception: the one-time project-local bootstrap that fetches the `bun` binary into `.tools/` may use `npm install --prefix .tools` (no global install, no project lockfile touched; `docs/tech/deployment.md` § Project-local toolchain bootstrap).
 - **Scratch scripts:** Place temporary inspection or debug scripts in `scratch/` (private per Section 7) and delete them once the check completes.
 
 ### 3.3 Environment & Secrets
@@ -170,11 +170,11 @@ The full AGENTS.md binds you like the main agent; scope narrows ACTIONS (do not 
    Read in full before deciding: docs/README.md, docs/structure.md, plus TASK-SPECIFIC DOCS below. Indexes are routers; follow links.
 2. TASK-SPECIFIC DOCS - read every listed path in full and follow it over memory.
 3. SKILLS & DIRECTIVES - batch cohesive edits; verify codebase before contradicting docs; declare skills & docs consulted in your report.
-4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/TS = Turbo + Bun + Biome + scripts/check.ts gates only (never npm/eslint/prettier); Supabase CLI = bunx supabase --agent no; scratch scripts in scratch/ deleted after use.
+4. SHELL & TOOLING - PowerShell, ONE command at a time (no chaining/interactive prompts); Python = uv + hatchling (.venv); JS/TS = Turbo + Bun + Biome + scripts/check.ts gates only (never npm/eslint/prettier; one-time `.tools/` bun bootstrap may use `npm install --prefix .tools`); Supabase CLI = bunx supabase --agent no; scratch scripts in scratch/ deleted after use.
 5. ENV & DEBUG - all config via typed Env class/namespace with CCS_ENV mode SSOT (never edit .env/.env.* or print secrets; update .env.example/.env.<mode>.example + Env schema; use Supabase Publishable/Secret keys, never legacy anon/service_role); debug read/write on Supabase Local only; use offline Groq fixtures; never bypass JWT/scoping/PII masking.
 6. UNITS & DUPLICATION - search touched unit and packages/{core,ui} for existing helpers/modules before writing new code.
 7. REPORT - write .subagents/<name>-<yyyymmdd-HHmm>.md (goal, actions, files touched, decisions, verification + results, undecided items, skills/docs consulted) in addition to your reply.
-8. PRIVACY - never commit or quote externally: .subagents/, scratch/, stitch_*, .claude/, .cursor/, .qoder/, plans/, and all their generated outputs.
+8. PRIVACY - never commit or quote externally: .subagents/, scratch/, stitch_*, .claude/, .cursor/, .qoder/, plans/, .fleet/, .tools/, and all their generated outputs.
 9. RESOURCEFUL & AUTHORITY - project-local deps first (global exceptions: uv, bun/bunx, docker, supabase, git); local dev processes/DB fixed; ask parent (report blocked) for system installs, non-local DB, credentials, or machine config.
 10. GIT - read-only only unless ordered; never stash (use wip: commit if committing), never rewrite pushed history, never force/reset/clean/--no-verify; human Git identity only (no Co-authored-by).
 11. GOLDEN RULES - (1) PII masked via single packages/agents/ adapter + CI mock test; (2) backend-only DB + atomic state-machine & audit_log; (3) LangGraph fixed StateGraph + strict json_schema enums (no tool loops); (4) typed Env SSOT fail-fast at boot; (5) server-side department/team SQL scoping from verified JWT sub -> user_profile; (6) strict 3NF SQL tables in Alembic; (7) Mantine UI components maintained in packages/ui/ and ALWAYS researched via docs/reference/mantine_llms.txt (never from memory).
@@ -207,8 +207,10 @@ Visibility policy for paths that must stay out of Git and out of any external ar
   - `scratch/` — temporary inspection/debug scripts and outputs
   - `stitch_*` and raw prototype `.zip` archives — local visual design inputs
   - `.claude/`, `.cursor/`, `.qoder/`, `plans/` — local agent harness configs, private skill directories, and working plan notes
+  - `.fleet/` — fleet harness state: `HANDOFF.md`, session journals, `SESSION-TASK.md`, logs, `DONE`/`VERIFICATION.md` checkpoints
+  - `.tools/` — project-local toolchain bootstrap (bun + uv binaries and their npm/uv payload)
 - **Cascade:** hiding a producer hides every output it writes (sanitized copies, run records, generated caches, and reports stay private automatically).
-- **Hidden binaries:** none recorded yet. If a local-only binary is added later, keep the binary private and document its install/download instructions in `docs/tech/deployment.md`.
+- **Hidden binaries:** `.tools/bin/{uv,uvx}` and `.tools/node_modules/.bin/{bun,bunx}` (gitignored; bootstrap/install instructions live in `docs/tech/deployment.md` § Project-local toolchain bootstrap).
 - **`.gitignore` sync duty:** every private path above must have a matching `.gitignore` entry in the same change. If a path is missing from `.gitignore` or was already tracked in Git before being declared private, **ask the user before clearing the cache** (`git rm --cached <path>`) — never delete or untrack silently.
 
 ---
@@ -251,7 +253,7 @@ Project-local dependency installs belong to Section 8 and require no prompt. Whe
 
 **This file is current or it is wrong.** Every decision that changes a project rule updates `AGENTS.md` in the same change — never in a follow-up.
 
-- **Last reviewed:** 2026-12-03
+- **Last reviewed:** 2026-12-04
 
 ### Update-routing map
 

@@ -4,24 +4,22 @@ import {
   type AttachmentInput,
   adminPaths,
   CompleteTaskSchema,
-  defineStaffAbility,
   type InteractiveStatus,
   type OperationalState,
   type TicketId,
+  UnauthorizedError,
 } from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import type { AppFileRejection, AppFileWithPath } from '@ccs/ui/adaptive';
 import { Effect } from 'effect';
-import { useRouter } from 'next/navigation';
 import { useCallback, useMemo, useState } from 'react';
 import {
   completeMaintenanceTaskEffect,
   fetchMaintenanceTasksEffect,
-  signOutStaffEffect,
   uploadProofPhotoEffect,
 } from '../../lib/staffClient';
-import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
+import { evaluateStaffGate, useStaffWorkspace } from '../../shared/staffWorkspace';
 import {
   extractCauseError,
   extractCauseErrorMessage,
@@ -42,22 +40,17 @@ function getOrEmptyDraft(
 }
 
 export function MaintenanceTasksView() {
-  const router = useRouter();
-  const session = useStaffSessionCondition();
+  const workspace = useStaffWorkspace();
+  const { session, ability, accessToken } = workspace;
   const network = useNetworkCondition();
 
-  const ability = useMemo(
-    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
-    [session],
-  );
   const canAccessMaintenance =
     ability.can('read', 'MaintenanceTask') && ability.can('complete', 'MaintenanceTask');
-  const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const tasksState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing staff access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing staff access token' }));
       }
       return fetchMaintenanceTasksEffect(accessToken);
     },
@@ -87,8 +80,6 @@ export function MaintenanceTasksView() {
     [sortedTasks, selectedTicketId],
   );
 
-  const signOutMutation = useMutationState(() => signOutStaffEffect());
-
   const uploadMutation = useMutationState(
     (input: { readonly ticketId: TicketId; readonly files: ReadonlyArray<File> }) =>
       Effect.forEach(input.files, (file) => uploadProofPhotoEffect(file), { concurrency: 2 }),
@@ -104,7 +95,7 @@ export function MaintenanceTasksView() {
       signal,
     ) => {
       if (accessToken === undefined) {
-        return Effect.fail(new Error('Missing staff access token'));
+        return Effect.fail(new UnauthorizedError({ message: 'Missing staff access token' }));
       }
       return completeMaintenanceTaskEffect(
         accessToken,
@@ -117,12 +108,6 @@ export function MaintenanceTasksView() {
       );
     },
   );
-
-  const handleSignOut = useCallback(() => {
-    void signOutMutation.execute(undefined).then(() => {
-      router.replace(adminPaths.login());
-    });
-  }, [signOutMutation, router]);
 
   const handleDropFiles = useCallback(
     (ticketId: TicketId, files: AppFileWithPath[]) => {
@@ -297,21 +282,9 @@ export function MaintenanceTasksView() {
     [drafts, completeMutation, tasksState],
   );
 
-  if (session.status === 'loading') {
-    return <StaffGateRendition mode="loading" />;
-  }
-  if (session.status === 'unauthenticated') {
-    return <StaffGateRendition mode="unauthenticated" />;
-  }
-  if (session.status === 'error') {
-    return (
-      <StaffGateRendition
-        mode="error"
-        message={session.message}
-        errorDetails={toDevErrorDetails(session.error)}
-        onRetry={session.reloadSession}
-      />
-    );
+  const gate = evaluateStaffGate(session);
+  if (gate.kind === 'blocked') {
+    return gate.node;
   }
   if (!canAccessMaintenance) {
     const canReadQueue = ability.can('read', 'DepartmentQueue');
@@ -343,10 +316,10 @@ export function MaintenanceTasksView() {
 
   return (
     <MaintenanceTasksRendition
-      profile={session.profile}
+      profile={gate.session.profile}
       isOnline={network.isOnline}
-      signingOut={signOutMutation.isLoading}
-      onSignOut={handleSignOut}
+      signingOut={workspace.signingOut}
+      onSignOut={workspace.onSignOut}
       tasks={sortedTasks}
       selectedTask={selectedTask}
       onSelectTask={setSelectedTicketId}

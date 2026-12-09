@@ -116,6 +116,8 @@ export const ComplaintLocationSchema = z.object({
   lat: LatitudeSchema,
   lon: LongitudeSchema,
   address_text: CleanText(0, 500).optional(),
+  /** Egyptian governorate code from `EGYPTIAN_GOVERNORATES` (e.g. `01` Cairo, `88` Outside Egypt). */
+  governorate: CleanText(1, 120).optional(),
 });
 export type ComplaintLocation = z.infer<typeof ComplaintLocationSchema>;
 
@@ -156,11 +158,24 @@ export const TrackingResponseSchema = z.object({
 });
 export type TrackingResponse = z.infer<typeof TrackingResponseSchema>;
 
+export const CategoryOptionSchema = z.object({
+  id: DepartmentIdSchema,
+  key: CategoryKeySchema,
+  name_en: z.string().min(1),
+  name_ar: z.string().min(1),
+  label_en: z.string().min(1),
+  label_ar: z.string().min(1),
+});
+export type CategoryOption = z.infer<typeof CategoryOptionSchema>;
+
 export const DepartmentOptionSchema = z.object({
   id: DepartmentIdSchema,
   key: DepartmentKeySchema,
   name_en: z.string().min(1),
   name_ar: z.string().min(1),
+  label_en: z.string().min(1),
+  label_ar: z.string().min(1),
+  categories: z.array(CategoryOptionSchema).default([]),
 });
 export type DepartmentOption = z.infer<typeof DepartmentOptionSchema>;
 
@@ -232,7 +247,7 @@ export type AuditLogEntry = z.infer<typeof AuditLogEntrySchema>;
 
 export const TicketSummarySchema = z.object({
   ticket_id: TicketIdSchema,
-  department: DepartmentKeySchema,
+  department: DepartmentKeySchema.nullable(),
   category: CategoryKeySchema.nullable(),
   severity: SeverityLevelSchema,
   status: TicketStatusSchema,

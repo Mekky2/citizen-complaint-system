@@ -3,12 +3,11 @@
 import { formatNumber } from '@ccs/core/i18n';
 import { portalPaths } from '@ccs/core/routing';
 import type { TicketSummary } from '@ccs/core/schemas';
-import type { Locale, OperationalState } from '@ccs/core/types';
+import type { Locale } from '@ccs/core/types';
 import {
   AppButton,
   AppCard,
   AppDevErrorDebugger,
-  type AppDevErrorDetails,
   AppEmptyState,
   AppIcon,
   AppPageHeader,
@@ -18,31 +17,14 @@ import {
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
 import { getPortalCopy } from '../../shared/messages';
+import type { QueryOutcome } from '../../shared/queryOutcome';
 import classes from './CitizenTickets.module.css';
 import { TicketRowComponent } from './TicketRowComponent';
-
-export type CitizenHomeOutcome =
-  | { readonly kind: 'unauthenticated' }
-  | { readonly kind: 'loading'; readonly operationalState: OperationalState }
-  | {
-      readonly kind: 'error';
-      readonly operationalState: OperationalState;
-      readonly message: string;
-      readonly devError?: AppDevErrorDetails | undefined;
-    }
-  | {
-      readonly kind: 'ready';
-      readonly tickets: readonly TicketSummary[];
-      readonly operationalState: OperationalState;
-      readonly isRefreshing: boolean;
-      readonly refreshError?: string | undefined;
-      readonly devError?: AppDevErrorDetails | undefined;
-    };
 
 export interface CitizenHomeRenditionProps {
   readonly locale: Locale;
   readonly citizenName?: string | undefined;
-  readonly outcome: CitizenHomeOutcome;
+  readonly outcome: QueryOutcome<readonly TicketSummary[]>;
   readonly onRetry: () => void;
 }
 
@@ -92,7 +74,7 @@ export function CitizenHomeRendition({
     );
   }
 
-  const tickets = outcome.kind === 'ready' ? outcome.tickets : [];
+  const tickets = outcome.kind === 'ready' ? outcome.data : [];
   const totalCount = tickets.length;
   const activeCount = tickets.filter((ticket) => isActiveStatus(ticket.status)).length;
   const completedCount = tickets.filter((ticket) => ticket.status === 'Done').length;

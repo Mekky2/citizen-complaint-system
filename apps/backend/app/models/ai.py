@@ -11,8 +11,9 @@ the constraint is what actually guarantees it, even against a bug.
 """
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric, Text, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -23,6 +24,7 @@ from app.models.mixins import TimestampMixin, UpdatedAtMixin, UUIDPKMixin
 
 class AiRun(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "ai_runs"
+    __table_args__ = (Index("idx_ai_runs_ticket_id", "ticket_id"),)
 
     ticket_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False
@@ -32,13 +34,14 @@ class AiRun(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     )
     model_provider: Mapped[str | None] = mapped_column(Text)
     model_name: Mapped[str | None] = mapped_column(Text)
-    started_at: Mapped["object"] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped["object"] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text)
 
 
 class AiToolCall(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "ai_tool_calls"
+    __table_args__ = (Index("idx_ai_tool_calls_ai_run_id", "ai_run_id"),)
 
     ai_run_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("ai_runs.id", ondelete="CASCADE"), nullable=False
@@ -57,6 +60,7 @@ class AiRecommendation(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
             "confidence IS NULL OR (confidence >= 0 AND confidence <= 1)",
             name="ai_recommendations_confidence_check",
         ),
+        Index("idx_ai_recommendations_ticket_id", "ticket_id"),
     )
 
     ai_run_id: Mapped[uuid.UUID] = mapped_column(
@@ -89,6 +93,9 @@ class AiEvidence(Base, UUIDPKMixin, TimestampMixin):
             "similarity_score IS NULL OR (similarity_score >= 0 AND similarity_score <= 1)",
             name="ai_evidence_similarity_check",
         ),
+        Index("idx_ai_evidence_recommendation_id", "recommendation_id"),
+        Index("idx_ai_evidence_knowledge_chunk_id", "knowledge_chunk_id"),
+        Index("idx_ai_evidence_cited_ticket_id", "cited_ticket_id"),
     )
 
     recommendation_id: Mapped[uuid.UUID] = mapped_column(
@@ -109,6 +116,7 @@ class AiEvidence(Base, UUIDPKMixin, TimestampMixin):
 
 class SupervisorDecision(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "supervisor_decisions"
+    __table_args__ = (Index("idx_supervisor_decisions_ticket_id", "ticket_id"),)
 
     ticket_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tickets.id", ondelete="RESTRICT"), nullable=False

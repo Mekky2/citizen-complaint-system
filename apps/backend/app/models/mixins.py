@@ -12,6 +12,7 @@ backend never has to guess a default that might drift from the database.
 """
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import DateTime, text
 from sqlalchemy.dialects.postgresql import UUID
@@ -27,7 +28,7 @@ class UUIDPKMixin:
 
 
 class TimestampMixin:
-    created_at: Mapped["object"] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=text("now()"),
@@ -37,7 +38,7 @@ class TimestampMixin:
 class UpdatedAtMixin:
     """Only mixed into tables that actually have updated_at (see 03_tables.sql comments)."""
 
-    updated_at: Mapped["object"] = mapped_column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=text("now()"),

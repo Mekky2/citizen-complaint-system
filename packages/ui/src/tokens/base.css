@@ -17,6 +17,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Arabic script typography: RB first (loaded by each app), Latin falls through
+ * to the existing Latin face because the RB faces are unicode-range limited. */
+:lang(ar) {
+  font-family: var(--ccs-font-arabic), var(--ccs-font-sans);
+  line-height: var(--ccs-lh-relaxed);
+  letter-spacing: 0;
+  text-rendering: optimizeLegibility;
+}
+
+:lang(ar) :where(h1, h2, h3, h4, h5, h6) {
+  line-height: var(--ccs-lh-tight);
+}
+
+/* Isolated foreign-direction runs (admin tables, bidi user content) need the
+ * looser Arabic line box even inside English LTR chrome. */
+:where(bdi, [dir="auto"]) {
+  line-height: var(--ccs-lh-relaxed);
+}
+
 :focus-visible {
   outline: var(--ccs-border-width-focus) solid var(--ccs-brand-primary);
   outline-offset: 0;

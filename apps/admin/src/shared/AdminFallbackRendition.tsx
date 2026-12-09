@@ -16,16 +16,18 @@ import { toDevErrorDetails } from './ticketPresentation';
 
 export function AdminNotFoundRendition() {
   return (
-    <div className={classes['centerWrap']}>
+    <main className={classes['centerWrap']}>
       <div className={classes['cardBox']}>
         <AppCard
           title="Page Not Found"
           subtitle="404 — Route outside the EG Civic Operations dashboard"
           icon="shieldAlert"
+          titleOrder={1}
         >
           <AppEmptyState
             icon="inbox"
             title="Route not found"
+            titleOrder={2}
             description="The requested staff dashboard route does not exist in v1 MVP."
           />
           <div className={classes['actions']}>
@@ -45,7 +47,7 @@ export function AdminNotFoundRendition() {
           </div>
         </AppCard>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -56,12 +58,13 @@ export interface AdminErrorRenditionProps {
 
 export function AdminErrorRendition({ error, reset }: AdminErrorRenditionProps) {
   return (
-    <div className={classes['centerWrap']}>
+    <main className={classes['centerWrap']}>
       <div className={classes['cardBox']}>
         <AppCard
           title="Dashboard Error"
           subtitle="An unexpected error interrupted this staff view."
           icon="alertCircle"
+          titleOrder={1}
         >
           <div className={classes['stack']}>
             <AppSystemStateBanner
@@ -85,15 +88,15 @@ export function AdminErrorRendition({ error, reset }: AdminErrorRenditionProps) 
           </div>
         </AppCard>
       </div>
-    </div>
+    </main>
   );
 }
 
 export function AdminLoadingRendition() {
   return (
-    <div className={classes['centerWrap']}>
+    <main className={classes['centerWrap']} aria-busy="true">
       <div className={classes['cardBox']}>
-        <AppCard title="Loading Staff Workspace" icon="clock">
+        <AppCard title="Loading Staff Workspace" icon="clock" titleOrder={1}>
           <div className={classes['stack']}>
             <AppSystemStateBanner
               state="bootstrapping"
@@ -104,6 +107,6 @@ export function AdminLoadingRendition() {
           </div>
         </AppCard>
       </div>
-    </div>
+    </main>
   );
 }

@@ -40,9 +40,10 @@
 
 .heroTitle {
   margin: 0;
-  font-size: var(--ccs-fs-h1);
+  font-size: var(--ccs-fs-hero);
   line-height: var(--ccs-lh-tight);
   font-weight: 800;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
 }
 
 .heroBody {
@@ -50,6 +51,7 @@
   font-size: var(--ccs-fs-lg);
   line-height: var(--ccs-lh-relaxed);
   opacity: 0.92;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
 }
 
 .heroActions {
@@ -72,6 +74,7 @@
   font-size: var(--ccs-fs-md);
   font-weight: 600;
   transition: background-color 140ms ease;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
 }
 
 .heroSecondaryLink:hover {

@@ -58,7 +58,7 @@ export function AiRecommendationsCardComponent({
   onNoteChange,
   onSaveOverride,
 }: AiRecommendationsCardComponentProps) {
-  const departmentCategories = getDepartmentCategories(ticket.department);
+  const departmentCategories = ticket.department ? getDepartmentCategories(ticket.department) : [];
   const categoryOptions = departmentCategories.map((cat) => ({
     value: cat.key,
     label: cat.label.en,

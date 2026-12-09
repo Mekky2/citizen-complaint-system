@@ -69,7 +69,9 @@ class NvidiaNimClient:
     ):
         if client is None:
             if api_key.strip().lower() in _PLACEHOLDER_KEYS:
-                raise LLMConfigError("LLM_API_KEY is missing or still a placeholder")
+                raise LLMConfigError(
+                    "LLM_API_KEY / NVIDIA_API_KEY is missing or still a placeholder"
+                )
             client = openai.OpenAI(
                 api_key=api_key, base_url=base_url, timeout=timeout_seconds, max_retries=0
             )
@@ -132,12 +134,16 @@ class NvidiaNimClient:
 
 
 def build_llm_client(settings: Settings | None = None) -> NvidiaNimClient:
-    """Build the client from settings (LLM_PROVIDER, LLM_MODEL, LLM_BASE_URL, LLM_API_KEY)."""
+    """Build the client from settings.
+
+    The key comes from ``effective_llm_api_key``: ``LLM_API_KEY`` when it is set and real,
+    otherwise the standard ``NVIDIA_API_KEY`` fallback.
+    """
     settings = settings or get_settings()
     if settings.llm_provider != "nvidia_nim":
         raise LLMConfigError(f"Unsupported LLM_PROVIDER: {settings.llm_provider!r}")
     return NvidiaNimClient(
-        api_key=settings.llm_api_key,
+        api_key=settings.effective_llm_api_key,
         model=settings.llm_model,
         base_url=settings.llm_base_url,
         timeout_seconds=float(settings.llm_timeout_seconds),

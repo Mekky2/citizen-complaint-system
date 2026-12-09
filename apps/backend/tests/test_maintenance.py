@@ -221,7 +221,7 @@ def test_rework_attempt_increments_and_completes(
     assert resp.status_code == 201
 
     resp = client.get(f"/api/v1/tickets/{ticket_id}", headers=auth_headers(supervisor_token))
-    assert resp.json()["status"] == "assigned"
+    assert resp.json()["status"] == "Approved"
 
     resp = client.post(
         f"/api/v1/maintenance/tickets/{ticket_id}/tasks",
@@ -249,7 +249,7 @@ def test_rework_attempt_increments_and_completes(
     assert resp.status_code == 201
 
     resp = client.get(f"/api/v1/tickets/{ticket_id}", headers=auth_headers(supervisor_token))
-    assert resp.json()["status"] == "completed"
+    assert resp.json()["status"] == "Done"
 
 
 def test_my_tasks_only_lists_own_teams(

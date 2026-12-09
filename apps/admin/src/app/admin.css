@@ -1,6 +1,10 @@
-/* Admin font bridge mapping next/font/google Noto_Sans into @ccs/ui tokens.
+/* Admin font bridge mapping next/font variables into @ccs/ui tokens.
+ * RB Arabic is unicode-range limited to Arabic script, so the English staff
+ * chrome, IDs, dates, and numbers stay on Noto Sans while citizen-authored
+ * Arabic content renders with the RB face.
  * Raw color/px/rem literals are forbidden here; reference --ccs-* tokens only.
  */
 :root {
-  --ccs-font-sans: var(--font-noto-sans), var(--ccs-raw-font-sans);
+  --ccs-font-sans: var(--ccs-font-rb-arabic), var(--font-noto-sans), var(--ccs-raw-font-sans);
+  --ccs-font-arabic: var(--ccs-font-rb-arabic), var(--font-noto-sans), var(--ccs-raw-font-sans);
 }

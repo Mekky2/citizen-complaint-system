@@ -140,3 +140,49 @@ def test_staging_and_production_reject_weak_or_loopback_config(
 def test_staging_and_production_accept_valid_config(mode: str) -> None:
     s = Settings(_env_file=None, **_non_dev_valid_kwargs(ccs_env=mode))
     assert s.ccs_env == mode
+
+
+# --- NVIDIA NIM key fallback -------------------------------------------------------------
+def test_nvidia_api_key_reads_the_standard_environment_variable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-env-fallback")
+    s = Settings(_env_file=None)
+    assert s.nvidia_api_key == "nvapi-env-fallback"
+
+
+def test_effective_llm_api_key_prefers_llm_key_over_nvidia() -> None:
+    s = Settings(_env_file=None, llm_api_key="llm-key", nvidia_api_key="nvidia-key")
+    assert s.effective_llm_api_key == "llm-key"
+
+
+@pytest.mark.parametrize(
+    "placeholder", ["", "changeme", "  ChangeMe  ", "your-nvidia-nim-api-key"]
+)
+def test_effective_llm_api_key_falls_back_to_nvidia_for_placeholder_llm_key(
+    placeholder: str,
+) -> None:
+    s = Settings(_env_file=None, llm_api_key=placeholder, nvidia_api_key="nvidia-key")
+    assert s.effective_llm_api_key == "nvidia-key"
+
+
+def test_effective_llm_api_key_falls_back_to_nvidia_for_empty_llm_key() -> None:
+    s = Settings(_env_file=None, llm_api_key="", nvidia_api_key="nvidia-key")
+    assert s.effective_llm_api_key == "nvidia-key"
+
+
+@pytest.mark.parametrize(
+    ("llm_key", "nvidia_key"),
+    [
+        ("", ""),
+        ("", "changeme"),
+        ("changeme", ""),
+        ("changeme", "your-nvidia-nim-api-key"),
+        ("   ", "  ChangeMe  "),
+    ],
+)
+def test_effective_llm_api_key_is_empty_when_both_keys_are_placeholders(
+    llm_key: str, nvidia_key: str
+) -> None:
+    s = Settings(_env_file=None, llm_api_key=llm_key, nvidia_api_key=nvidia_key)
+    assert s.effective_llm_api_key == ""

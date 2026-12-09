@@ -1,6 +1,6 @@
 'use client';
 
-import { formatAttachmentCount } from '@ccs/core/i18n';
+import { EGYPTIAN_GOVERNORATES, formatAttachmentCount } from '@ccs/core/i18n';
 import { portalPaths } from '@ccs/core/routing';
 import type { DepartmentOption } from '@ccs/core/schemas';
 import type { InteractiveStatus, Locale, TicketId } from '@ccs/core/types';
@@ -108,7 +108,6 @@ export function ComplaintSubmitRendition({
   onReset,
 }: ComplaintSubmitRenditionProps) {
   const copy = getPortalCopy(locale);
-
   if (submittedTicketId) {
     return (
       <div className={classes['receiptWrap']}>
@@ -317,11 +316,18 @@ export function ComplaintSubmitRendition({
               />
 
               <div className={classes['twoCol']}>
-                <AppTextInput
+                {/* Governorate selector with full Egyptian governorate dataset */}
+                <AppSelect
                   label={copy.governorateLabel}
                   placeholder={copy.governoratePlaceholder}
-                  value={fields.governorate}
-                  onChange={(event) => onFieldChange('governorate', event.currentTarget.value)}
+                  data={Object.entries(EGYPTIAN_GOVERNORATES).map(([code, { ar, en }]) => ({
+                    value: code,
+                    label: locale === 'ar' ? ar : en,
+                  }))}
+                  value={fields.governorate || null}
+                  onChange={(val) => onFieldChange('governorate', val ?? '')}
+                  searchable
+                  limit={Object.keys(EGYPTIAN_GOVERNORATES).length}
                 />
                 <AppTextInput
                   label={copy.cityLabel}

@@ -27,10 +27,19 @@ steps 4-5 are skipped (3 calls). All calls are counted into `tool_calls`; limits
 | `LLM_MODEL` | `mistralai/mistral-large-4-1t-a52b` |
 | `LLM_BASE_URL` | `https://integrate.api.nvidia.com/v1` |
 | `LLM_API_KEY` | your key (placeholder `changeme` in `.env.example`; treated as missing) |
+| `NVIDIA_API_KEY` | standard NVIDIA NIM key; **fallback only** — used when `LLM_API_KEY` is empty or a placeholder |
 | `LLM_TIMEOUT_SECONDS` | `120` — SDK HTTP timeout for each LLM call (reasoning models may take 5-40 s) |
 
+Key resolution is `Settings.effective_llm_api_key`: a non-placeholder `LLM_API_KEY` wins; otherwise a
+non-placeholder `NVIDIA_API_KEY` is used. `""`, `changeme`, and `your-nvidia-nim-api-key` (case-insensitive,
+after trimming) count as placeholders. `build_llm_client()` and the live smoke test both use this resolved
+key, so setting only `NVIDIA_API_KEY` is enough. Neither key is ever logged or included in error messages.
+The general AI gateway is unchanged: an explicitly offline `Settings(llm_api_key="", llm_api_keys="")`
+stays offline and does not pick up `NVIDIA_API_KEY`.
+
 Get a key: sign in at https://build.nvidia.com, open the model's page, choose **Get API Key**, and paste it
-into `backend/.env` only. The SDK timeout is `LLM_TIMEOUT_SECONDS` (default 120 s); SDK retries are off
+into `backend/.env` only (as `LLM_API_KEY`, or as `NVIDIA_API_KEY` to share the standard key with other
+NVIDIA tooling). The SDK timeout is `LLM_TIMEOUT_SECONDS` (default 120 s); SDK retries are off
 (the Orchestrator retries). Provider errors raise `LLMProviderError(transient=...)` so the caller can tell retryable
 failures (timeout, 429, 5xx) from non-retryable ones (bad key, bad request).
 

@@ -14,7 +14,7 @@ permission — link it. Restating it is how this set got duplicated once before.
 | [pages/](pages/index.md) | Route-mirroring page specs, redirects, modals, and exclusions for `apps/portal` & `apps/admin` |
 | [contract/](contract/index.md) | Cross-layer responsibility ownership (`OoU` / `AoU`) across Database/Supabase, Backend FastAPI, and Frontend Next.js |
 | [tech/](tech/README.md) | How it works: components, frontend stack/UI, statuses, taxonomy, pipeline, contracts, data, access, localization, local run & Railway deploy |
-| [decisions/](decisions/README.md) | Why it is this way: architecture records (`0001`–`0014`), the running decision log, open questions |
+| [decisions/](decisions/README.md) | Why it is this way: architecture records (`0001`–`0016`), the running decision log, open questions |
 | [plan.md](plan.md) | Delivery (v4.0 MVP): phases, tasks, milestones, risks, traceability |
 | [structure.md](structure.md) | Repository units (`apps/*`, `packages/*`), their ownership, allowed dependencies |
 
@@ -44,8 +44,13 @@ permission — link it. Restating it is how this set got duplicated once before.
 | [tech/notifications.md](tech/notifications.md) | Deferred v1.1 SSE notification design (v1 MVP uses manual refresh) |
 | [tech/localization.md](tech/localization.md) | Arabic-first RTL `apps/portal/`, English LTR `apps/admin/`, `DirectionProvider`, `AppBidiText`, `@ccs/core/i18n`, English model output |
 | [tech/deployment.md](tech/deployment.md) | Local-first demo (`bunx supabase` + Turbo/Bun + FastAPI + Worker), Railway production path, CI & testing |
-| [decisions/README.md](decisions/README.md) | Index of architecture records (`0001`–`0014`) and when to write one |
+| [VERCEL_DEPLOYMENT_GUIDE.md](VERCEL_DEPLOYMENT_GUIDE.md) | Vercel deployment guide for both Next.js frontends (env, build settings, routing) |
+| [decisions/README.md](decisions/README.md) | Index of architecture records (`0001`–`0016`) and when to write one |
 | [decisions/0014-shared-core-ui-mantine-effect-zod-biome.md](decisions/0014-shared-core-ui-mantine-effect-zod-biome.md) | Monorepo shared `@ccs/core` + `@ccs/ui`, Mantine 9, Effect v4, Zod v4, and Biome v2 |
+| [decisions/0015-existing-docs-are-spec-of-record.md](decisions/0015-existing-docs-are-spec-of-record.md) | The existing `docs/` tree is the spec of record; no parallel SPEC/GLOSSARY/adr tree |
+| [decisions/0016-round2-architecture-improvements.md](decisions/0016-round2-architecture-improvements.md) | ROUND 2 architecture record: backend trio (lifecycle orchestrator, taxonomy provider, intake engine) built unwired then removed as dead code; staff workspace + `QueryOutcome` are the improvements that landed |
+| [SECURITY-REVIEW.md](SECURITY-REVIEW.md) | ROUND 1 security & configuration review (PROMPT §10): verified controls, accepted risks, NOT TESTED list, production blockers; addendum covers the later login-500 fix |
+| [RETRO.md](RETRO.md) | Repair journey: problems, root causes, repairs, lessons, remaining limitations (ROUND 1–2) |
 | [decisions/log.md](decisions/log.md) | D1…D29 rulings and A1…A13 assumptions |
 | [decisions/open-questions.md](decisions/open-questions.md) | Pre-production triggers (`OQ-3`, `OQ-4`, `OQ-7`, `OQ-8`) and resolved v1 questions |
 | [reference/mantine_llms.txt](reference/mantine_llms.txt) | Primary Mantine 9 Markdown documentation index for `apps/portal/`, `apps/admin/`, and `packages/ui/` |

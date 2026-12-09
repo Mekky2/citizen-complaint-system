@@ -82,8 +82,49 @@ def test_build_client_passes_configuration_to_openai_sdk(monkeypatch):
 @pytest.mark.parametrize("key", ["", "changeme", "  ChangeMe  ", "your-nvidia-nim-api-key"])
 def test_missing_or_placeholder_key_is_a_config_error(key):
     with pytest.raises(LLMConfigError) as err:
-        build_llm_client(Settings(_env_file=None, llm_api_key=key))
+        build_llm_client(Settings(_env_file=None, llm_api_key=key, nvidia_api_key=""))
     assert "LLM_API_KEY" in str(err.value)
+
+
+def test_build_client_prefers_llm_key_over_nvidia_fallback(monkeypatch):
+    captured = {}
+
+    class Spy:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(nim_client.openai, "OpenAI", Spy)
+    settings = Settings(_env_file=None, llm_api_key=SECRET, nvidia_api_key="nvapi-FALLBACK")
+    build_llm_client(settings)
+    assert captured["api_key"] == SECRET
+
+
+@pytest.mark.parametrize("llm_key", ["", "changeme", "your-nvidia-nim-api-key"])
+def test_build_client_uses_nvidia_fallback_when_llm_key_is_missing(monkeypatch, llm_key):
+    captured = {}
+
+    class Spy:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(nim_client.openai, "OpenAI", Spy)
+    settings = Settings(_env_file=None, llm_api_key=llm_key, nvidia_api_key=SECRET)
+    build_llm_client(settings)
+    assert captured["api_key"] == SECRET
+
+
+def test_both_placeholder_keys_raise_without_echoing_either_value():
+    with pytest.raises(LLMConfigError) as err:
+        build_llm_client(
+            Settings(
+                _env_file=None,
+                llm_api_key="changeme",
+                nvidia_api_key="your-nvidia-nim-api-key",
+            )
+        )
+    message = str(err.value)
+    assert "LLM_API_KEY" in message and "NVIDIA_API_KEY" in message
+    assert "changeme" not in message and "your-nvidia-nim-api-key" not in message
 
 
 def test_unsupported_provider_is_a_config_error():
@@ -98,7 +139,9 @@ def test_config_errors_never_contain_the_key():
     assert SECRET not in str(err.value)
     # placeholder key: the error names the variable, not its value
     with pytest.raises(LLMConfigError) as err2:
-        build_llm_client(Settings(_env_file=None, llm_api_key="changeme"))
+        build_llm_client(
+            Settings(_env_file=None, llm_api_key="changeme", nvidia_api_key="")
+        )
     assert "changeme" not in str(err2.value)
 
 

@@ -28,8 +28,6 @@ export function TicketTrackingView({ initialTicketId }: TicketTrackingViewProps)
     (ticketId, signal) => trackTicketEffect(ticketId, signal),
   );
 
-  const autoRanRef = useRef(false);
-
   const runSearch = async (rawCode: string): Promise<void> => {
     const trimmed = rawCode.trim();
     if (trimmed.length === 0) {
@@ -48,12 +46,17 @@ export function TicketTrackingView({ initialTicketId }: TicketTrackingViewProps)
     await lookupMutation.execute(parsed.data);
   };
 
+  const runSearchRef = useRef(runSearch);
+  runSearchRef.current = runSearch;
+
   useEffect(() => {
-    if (initialTicketId && !autoRanRef.current) {
-      autoRanRef.current = true;
-      void runSearch(initialTicketId);
+    if (!initialTicketId) {
+      return;
     }
-  });
+    // StrictMode runs setup -> cleanup -> setup in development; the first lookup
+    // is aborted by the cleanup, so the effect must re-run for the same id.
+    void runSearchRef.current(initialTicketId);
+  }, [initialTicketId]);
 
   const outcome: TrackingOutcome = (() => {
     if (!hasSearched) {

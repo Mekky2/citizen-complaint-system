@@ -31,6 +31,10 @@ _CCS_ENV_ALIASES: dict[str, CcsEnvMode] = {
 
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
+# Values that mean "no key configured" for LLM key resolution (matched after
+# trimming and lower-casing, so "  ChangeMe  " counts as a placeholder too).
+_PLACEHOLDER_KEYS = frozenset({"", "changeme", "your-nvidia-nim-api-key"})
+
 
 def _is_loopback_url(url: str) -> bool:
     stripped = url.strip()
@@ -103,6 +107,7 @@ class Settings(BaseSettings):
     llm_model: str = "mistralai/mistral-large-4-1t-a52b"
     llm_base_url: str = "https://integrate.api.nvidia.com/v1"
     llm_api_key: str = ""
+    nvidia_api_key: str = ""
     llm_timeout_seconds: int = 120
     gemini_api_key: str = ""
     gemini_api_keys: str = ""
@@ -220,6 +225,19 @@ class Settings(BaseSettings):
                 f"Invalid configuration for ccs_env={self.ccs_env!r}: " + "; ".join(errors)
             )
         return self
+
+    @property
+    def effective_llm_api_key(self) -> str:
+        """`LLM_API_KEY` when it holds a real key, else the `NVIDIA_API_KEY` fallback.
+
+        Empty strings and the documented placeholders count as "not configured"
+        (trimmed, case-insensitive). Returns `""` when neither key is usable so
+        callers can raise their own config error without echoing either value.
+        """
+        for candidate in (self.llm_api_key, self.nvidia_api_key):
+            if candidate.strip().lower() not in _PLACEHOLDER_KEYS:
+                return candidate.strip()
+        return ""
 
     @classmethod
     def settings_customise_sources(

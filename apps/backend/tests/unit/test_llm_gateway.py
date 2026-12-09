@@ -227,8 +227,19 @@ def test_no_pii_or_prompt_text_in_logs(caplog):
     assert "شكوى رقم" not in caplog.text
 
 
-def test_build_gateway_without_keys_is_offline_only():
+def test_build_gateway_without_keys_is_offline_only(monkeypatch: pytest.MonkeyPatch):
     from app.core.config import Settings
+
+    # Isolate from ambient provider keys so this asserts the explicit offline configuration.
+    for var in (
+        "LLM_API_KEY",
+        "LLM_API_KEYS",
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEYS",
+        "GROQ_API_KEY",
+        "GROQ_API_KEYS",
+    ):
+        monkeypatch.delenv(var, raising=False)
 
     gateway = build_gateway(Settings(llm_api_key="", llm_api_keys=""))
     assert gateway.providers == []

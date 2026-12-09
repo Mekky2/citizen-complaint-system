@@ -6,7 +6,6 @@ import type { TicketSummary } from '@ccs/core/schemas';
 import {
   type InteractiveStatus,
   type Locale,
-  type OperationalState,
   TICKET_STATUSES,
   type TicketStatus,
 } from '@ccs/core/types';
@@ -14,7 +13,6 @@ import {
   AppButton,
   AppCard,
   AppDevErrorDebugger,
-  type AppDevErrorDetails,
   AppEmptyState,
   AppIcon,
   AppPageHeader,
@@ -24,31 +22,14 @@ import {
 } from '@ccs/ui/adaptive';
 import Link from 'next/link';
 import { formatTicketCount, getPortalCopy } from '../../shared/messages';
+import type { QueryOutcome } from '../../shared/queryOutcome';
 import classes from './CitizenTickets.module.css';
 import { TicketRowComponent } from './TicketRowComponent';
-
-export type MyTicketsOutcome =
-  | { readonly kind: 'unauthenticated' }
-  | { readonly kind: 'loading'; readonly operationalState: OperationalState }
-  | {
-      readonly kind: 'error';
-      readonly operationalState: OperationalState;
-      readonly message: string;
-      readonly devError?: AppDevErrorDetails | undefined;
-    }
-  | {
-      readonly kind: 'ready';
-      readonly tickets: readonly TicketSummary[];
-      readonly operationalState: OperationalState;
-      readonly isRefreshing: boolean;
-      readonly refreshError?: string | undefined;
-      readonly devError?: AppDevErrorDetails | undefined;
-    };
 
 export interface MyTicketsRenditionProps {
   readonly locale: Locale;
   readonly selectedStatus: TicketStatus | '';
-  readonly outcome: MyTicketsOutcome;
+  readonly outcome: QueryOutcome<readonly TicketSummary[]>;
   readonly refreshStatus: InteractiveStatus;
   readonly onStatusChange: (status: TicketStatus | '') => void;
   readonly onRetry: () => void;
@@ -111,7 +92,7 @@ export function MyTicketsRendition({
         title={copy.myTicketsTitle}
         subtitle={
           outcome.kind === 'ready'
-            ? `${copy.myTicketsSubtitle} (${formatTicketCount(outcome.tickets.length, locale)})`
+            ? `${copy.myTicketsSubtitle} (${formatTicketCount(outcome.data.length, locale)})`
             : copy.myTicketsSubtitle
         }
         icon="fileText"
@@ -185,7 +166,7 @@ export function MyTicketsRendition({
                 </>
               ) : null}
 
-              {outcome.tickets.length === 0 ? (
+              {outcome.data.length === 0 ? (
                 <AppEmptyState
                   icon="inbox"
                   title={selectedStatus ? copy.emptyFilteredTitle : copy.emptyTicketsTitle}
@@ -206,7 +187,7 @@ export function MyTicketsRendition({
                 />
               ) : (
                 <ul className={classes['ticketList']}>
-                  {outcome.tickets.map((ticket) => (
+                  {outcome.data.map((ticket) => (
                     <li key={ticket.ticket_id}>
                       <TicketRowComponent ticket={ticket} locale={locale} />
                     </li>

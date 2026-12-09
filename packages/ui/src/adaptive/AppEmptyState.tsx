@@ -8,12 +8,14 @@ import {
   BasePaper,
   BaseText,
   BaseTitle,
+  type BaseTitleProps,
 } from '../base';
 import classes from './AppEmptyState.module.css';
 import { joinClasses } from './classNames';
 
 export interface AppEmptyStateProps {
   title: ReactNode;
+  titleOrder?: BaseTitleProps['order'] | undefined;
   description?: ReactNode | undefined;
   icon?: BaseIconName | undefined;
   action?: ReactNode | undefined;
@@ -22,6 +24,7 @@ export interface AppEmptyStateProps {
 
 export function AppEmptyState({
   title,
+  titleOrder = 4,
   description,
   icon = 'inbox',
   action,
@@ -36,7 +39,7 @@ export function AppEmptyState({
           </span>
         }
         title={
-          <BaseTitle order={4} className={classes['title']}>
+          <BaseTitle order={titleOrder} className={classes['title']}>
             {title}
           </BaseTitle>
         }

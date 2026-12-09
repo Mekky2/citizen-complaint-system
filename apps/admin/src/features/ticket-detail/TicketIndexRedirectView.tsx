@@ -1,19 +1,20 @@
 'use client';
 
-import { adminPaths, defineStaffAbility } from '@ccs/core';
-import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
+import { adminPaths, UnauthorizedError } from '@ccs/core';
+import { useAsyncState, useNetworkCondition } from '@ccs/core/react';
 import {
   AppButton,
   AppDevErrorDebugger,
   AppEmptyState,
   AppSystemStateBanner,
 } from '@ccs/ui/adaptive';
+import { Effect } from 'effect';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo } from 'react';
-import { fetchQueueTicketsEffect, signOutStaffEffect } from '../../lib/staffClient';
-import { useStaffSessionCondition } from '../../lib/staffSession';
+import { useEffect } from 'react';
+import { fetchQueueTicketsEffect } from '../../lib/staffClient';
 import { AdminShell } from '../../shared/AdminShell';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
+import { evaluateStaffGate, useStaffWorkspace } from '../../shared/staffWorkspace';
 import {
   formatAppErrorMessage,
   sortTicketsBySeverity,
@@ -22,28 +23,22 @@ import {
 
 export function TicketIndexRedirectView() {
   const router = useRouter();
-  const session = useStaffSessionCondition();
+  const workspace = useStaffWorkspace();
+  const { session, ability, accessToken } = workspace;
   const network = useNetworkCondition();
 
-  const ability = useMemo(
-    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
-    [session],
-  );
   const canReadTickets = ability.can('read', 'Ticket');
-  const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const queueState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing access token' }));
       }
       return fetchQueueTicketsEffect(accessToken, {});
     },
     [accessToken],
     { enabled: canReadTickets && accessToken !== undefined },
   );
-
-  const signOutMutation = useMutationState(() => signOutStaffEffect());
 
   useEffect(() => {
     if (session.status === 'unauthenticated') {
@@ -66,21 +61,9 @@ export function TicketIndexRedirectView() {
     }
   }, [queueState.data, router]);
 
-  if (session.status === 'loading') {
-    return <StaffGateRendition mode="loading" />;
-  }
-  if (session.status === 'unauthenticated') {
-    return <StaffGateRendition mode="unauthenticated" />;
-  }
-  if (session.status === 'error') {
-    return (
-      <StaffGateRendition
-        mode="error"
-        message={session.message}
-        errorDetails={toDevErrorDetails(session.error)}
-        onRetry={() => session.reloadSession()}
-      />
-    );
+  const gate = evaluateStaffGate(session);
+  if (gate.kind === 'blocked') {
+    return gate.node;
   }
   if (!canReadTickets) {
     return (
@@ -92,22 +75,16 @@ export function TicketIndexRedirectView() {
     );
   }
 
-  const handleSignOut = () => {
-    void signOutMutation.execute(undefined).then(() => {
-      router.replace(adminPaths.login());
-    });
-  };
-
   const hasTickets = (queueState.data?.length ?? 0) > 0;
   const loadError = queueState.error ? formatAppErrorMessage(queueState.error) : undefined;
   const loadErrorDetails = toDevErrorDetails(queueState.error);
 
   return (
     <AdminShell
-      profile={session.profile}
+      profile={gate.session.profile}
       isOnline={network.isOnline}
-      onSignOut={handleSignOut}
-      signingOut={signOutMutation.isLoading}
+      onSignOut={workspace.onSignOut}
+      signingOut={workspace.signingOut}
     >
       {queueState.isLoading || hasTickets ? (
         <AppSystemStateBanner

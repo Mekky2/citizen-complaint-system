@@ -15,9 +15,10 @@ from app.db import get_db
 from app.dependencies.auth import CurrentUser, get_current_user, require_role
 from app.models.enums import MediaType, TicketStatus
 from app.models.ticket import TicketMedia
+from app.schemas.staff import TicketDetailOut as StaffTicketDetailOut
+from app.schemas.staff import TicketSummaryOut
 from app.schemas.ticket import (
     TicketCreateIn,
-    TicketDetailOut,
     TicketMediaCreateIn,
     TicketMediaOut,
     TicketOut,
@@ -27,6 +28,11 @@ from app.services.media_storage import (
     find_media_file,
     get_media_content_type,
     save_upload,
+)
+from app.services.ticket_projection import (
+    load_taxonomy_maps,
+    serialize_ticket_detail,
+    serialize_ticket_summary,
 )
 
 router = APIRouter(prefix="/api/v1/tickets", tags=["tickets"])
@@ -46,30 +52,31 @@ def create_ticket(
     return tickets_service.create_ticket(db, payload, citizen_id=current_user.id)
 
 
-@router.get("", response_model=list[TicketOut])
+@router.get("", response_model=list[TicketSummaryOut])
 def list_tickets(
     status_filter: TicketStatus | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> list[TicketOut]:
+) -> list[TicketSummaryOut]:
     citizen_id = current_user.id if current_user.role == "citizen" else None
     tickets, _total = tickets_service.list_tickets(
         db, citizen_id=citizen_id, status_filter=status_filter, limit=limit, offset=offset
     )
-    return tickets
+    dept_map, cat_map = load_taxonomy_maps(db)
+    return [serialize_ticket_summary(t, dept_map, cat_map) for t in tickets]
 
 
-@router.get("/{ticket_id}", response_model=TicketDetailOut)
+@router.get("/{ticket_id}", response_model=StaffTicketDetailOut)
 def get_ticket(
-    ticket_id: uuid.UUID,
+    ticket_id: str,
     current_user: CurrentUser = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> TicketDetailOut:
-    ticket = tickets_service.get_ticket(db, ticket_id, with_details=True)
+) -> StaffTicketDetailOut:
+    ticket = tickets_service.get_ticket_by_identifier(db, ticket_id, with_details=True)
     _assert_can_view(ticket, current_user)
-    return ticket
+    return serialize_ticket_detail(db, ticket)
 
 
 @router.post(

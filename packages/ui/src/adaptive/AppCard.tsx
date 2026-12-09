@@ -8,6 +8,7 @@ import {
   type BaseIconName,
   BaseText,
   BaseTitle,
+  type BaseTitleProps,
 } from '../base';
 import classes from './AppCard.module.css';
 import { joinClasses } from './classNames';
@@ -25,6 +26,7 @@ export interface AppCardProps {
   subtitle?: ReactNode | undefined;
   icon?: BaseIconName | ReactNode | undefined;
   actions?: ReactNode | undefined;
+  titleOrder?: BaseTitleProps['order'] | undefined;
   tone?: AppCardTone | undefined;
   padding?: BaseCardProps['padding'] | undefined;
   className?: string | undefined;
@@ -36,6 +38,8 @@ export function AppCard({
   subtitle,
   icon,
   actions,
+  /** Card titles sit directly under the page `h1` (`AppPageHeader`), so they default to `h2`. */
+  titleOrder = 2,
   tone = 'elevated',
   padding = 'lg',
   className,
@@ -60,7 +64,7 @@ export function AppCard({
             ) : null}
             <div className={classes['titleGroup']}>
               {title !== undefined ? (
-                <BaseTitle order={4} className={classes['title']}>
+                <BaseTitle order={titleOrder} className={classes['title']}>
                   {title}
                 </BaseTitle>
               ) : null}

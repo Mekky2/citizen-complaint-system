@@ -25,6 +25,24 @@ def test_login_invalid_credentials(client):
     assert resp.status_code == 401
 
 
+def test_login_supabase_managed_hash_returns_401_not_500(client, db):
+    """Seeded staff carry password_hash='supabase-auth-managed' (credential lives in
+    GoTrue). Backend login must fail cleanly with 401 — never passlib UnknownHashError 500."""
+    from app.models.identity import User
+
+    phone = f"012{unique_digits(8)}"
+    user = User(
+        name="Sentinel Hash User",
+        phone=phone,
+        password_hash="supabase-auth-managed",
+    )
+    db.add(user)
+    db.commit()
+
+    resp = client.post("/api/v1/auth/login", json={"identifier": phone, "password": "password123"})
+    assert resp.status_code == 401, resp.text
+
+
 def test_register_duplicate_phone_conflicts(client):
     phone = f"011{unique_digits(8)}"
     # CitizenRegisterIn.name requires min_length=3 — "A"/"B" alone 422 before

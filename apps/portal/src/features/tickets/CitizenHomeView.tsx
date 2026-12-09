@@ -6,9 +6,9 @@ import type { TicketSummary } from '@ccs/core/schemas';
 import type { Locale } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { listCitizenTicketsEffect } from '../../lib/api';
-import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
-import { type CitizenHomeOutcome, CitizenHomeRendition } from './CitizenHomeRendition';
+import { buildQueryOutcome } from '../../shared/queryOutcome';
+import { CitizenHomeRendition } from './CitizenHomeRendition';
 
 export function CitizenHomeView() {
   const { direction } = useDirectionCondition('rtl');
@@ -27,34 +27,15 @@ export function CitizenHomeView() {
     { enabled: accessToken !== undefined },
   );
 
-  const outcome: CitizenHomeOutcome = (() => {
-    if (sessionCondition.status !== 'authenticated') {
-      return { kind: 'unauthenticated' };
-    }
-    if (ticketsQuery.data !== undefined) {
-      return {
-        kind: 'ready',
-        tickets: ticketsQuery.data,
-        operationalState: ticketsQuery.operationalState,
-        isRefreshing: ticketsQuery.isRefreshing,
-        ...(ticketsQuery.isError
-          ? {
-              refreshError: formatAppErrorMessage(ticketsQuery.error, locale),
-              devError: toDevErrorDetails(ticketsQuery.error),
-            }
-          : {}),
-      };
-    }
-    if (ticketsQuery.isError) {
-      return {
-        kind: 'error',
-        operationalState: ticketsQuery.operationalState,
-        message: formatAppErrorMessage(ticketsQuery.error, locale),
-        devError: toDevErrorDetails(ticketsQuery.error),
-      };
-    }
-    return { kind: 'loading', operationalState: ticketsQuery.operationalState };
-  })();
+  const outcome = buildQueryOutcome({
+    authenticated: sessionCondition.status === 'authenticated',
+    data: ticketsQuery.data,
+    operationalState: ticketsQuery.operationalState,
+    isRefreshing: ticketsQuery.isRefreshing,
+    isError: ticketsQuery.isError,
+    error: ticketsQuery.error,
+    locale,
+  });
 
   const citizenName =
     sessionCondition.status === 'authenticated'

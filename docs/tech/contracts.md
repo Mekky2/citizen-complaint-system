@@ -17,7 +17,8 @@ Storage `complaints` bucket and referenced by `object_key`.
   "location": {
     "lat": 30.0444,
     "lon": 31.2357,
-    "address_text": "شارع النيل أمام مدرسة النيل - المعادي"
+    "address_text": "شارع النيل أمام مدرسة النيل - المعادي",
+    "governorate": "01"
   },
   "citizen": { "name": "Ahmed Ali", "national_id": "29812345678901" },
   "attachments": [
@@ -27,6 +28,9 @@ Storage `complaints` bucket and referenced by `object_key`.
 ```
 
 * `location.address_text` is optional free text entered by the citizen alongside the `react-leaflet` pin (`lat`/`lon`).
+* `location.governorate` is optional: the two-digit National-ID governorate code selected in the portal's
+  `EGYPTIAN_GOVERNORATES` dropdown (`01`–`04`, `11`–`19`, `21`–`29`, `31`–`35`, plus `88` = Outside Egypt). It is stored
+  verbatim on `tickets.governorate` (no enum validation) and is **not** folded into `address_text`.
 * `authority` must match a seeded department key in [taxonomy.md](taxonomy.md).
 * `national_id` must satisfy the 14-digit structural and birth-date validation rules in
   [access-control.md](access-control.md#identity-fields).
