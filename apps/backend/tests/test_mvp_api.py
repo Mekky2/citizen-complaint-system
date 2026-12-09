@@ -187,6 +187,10 @@ def test_portal_departments_complaints_and_tracking(client, db, monkeypatch):
     depts = depts_resp.json()
     assert [d["key"] for d in depts] == ["water", "electricity", "roads", "garbage"]
     assert all(len(d["categories"]) == 4 for d in depts)
+    # Taxonomy labels stay localized (Arabic-first portal); keys must not leak into `*_ar`.
+    water = depts[0]
+    assert water["categories"][0]["key"] == "pipe_leak"
+    assert any("\u0600" <= ch <= "\u06ff" for ch in water["categories"][0]["label_ar"])
 
     # Bad National ID -> 422 ErrorEnvelope without echoing raw ID
     bad_nid = "19812345678901"  # invalid century '1'

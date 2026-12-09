@@ -58,6 +58,10 @@ function resolveOperationalState<A, E>(snapshot: AsyncSnapshot<A, E>): Operation
   }
 }
 
+function isSameFiber(a: unknown, b: unknown): boolean {
+  return a === b;
+}
+
 function extractFailureError<E>(cause: Cause.Cause<E>): E | Error {
   const result = Cause.findError(cause);
   if (result._tag === 'Success') {
@@ -93,6 +97,7 @@ export function useAsyncState<A, E>(
   const interruptRef = useRef<((interruptor?: number) => void) | null>(null);
   const makeEffectRef = useRef(makeEffect);
   makeEffectRef.current = makeEffect;
+  const isMounted = useRef(true);
 
   const cancel = useCallback(() => {
     interruptRef.current?.();
@@ -150,10 +155,14 @@ export function useAsyncState<A, E>(
 
     return () => {
       disposed = true;
-      interrupt();
-      if (interruptRef.current === interrupt) {
+      // Only call interrupt and clear the ref if it still belongs to this fiber.
+      // isSameFiber checks that we're interrupting the same fiber, not a newer one.
+      if (interruptRef.current && isSameFiber(interruptRef.current, interrupt)) {
+        interrupt();
         interruptRef.current = null;
       }
+      // If the ref belongs to a newer fiber, leave it alone — that fiber's cleanup will handle it.
+      isMounted.current = false; // Mark component as unmounted AFTER interrupt
     };
   }, [enabled, nonce, cancel, ...deps]);
 

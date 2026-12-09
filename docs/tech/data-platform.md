@@ -57,6 +57,12 @@ Direct browser uploads to Supabase Local Storage buckets keep binary traffic off
 * Object keys are client-generated UUID paths (`complaints/<uuid>.jpg`, `proofs/<uuid>.jpg`) for the local demo.
 * Server-minted signed upload URLs, private-bucket signed read URLs, and ingest recompression are deferred until
   public production ([OQ-7](../decisions/open-questions.md)).
+* **Storage RLS** (Alembic `0005_storage_upload_policies`, applied 2026-12-07): `storage.objects` carries four narrow
+  policies — `anon` **INSERT-only** into `complaints`; `authenticated` **INSERT-only** into `proofs`; `authenticated`
+  **SELECT** on both buckets (required by the admin's `createSignedUrl` read path). No UPDATE/DELETE policies exist, so
+  objects can only be removed with the Secret key via the Storage API (`storage.protect_delete` blocks direct SQL
+  deletes). Verified by curl: anon→`complaints` 200, anon→`proofs` 403, anon `text/plain` 415, anon download 400,
+  anon list `[]`.
 
 ## Backups and durability
 

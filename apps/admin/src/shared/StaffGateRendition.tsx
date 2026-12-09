@@ -32,10 +32,10 @@ export function StaffGateRendition({
   fallbackLabel = 'Go to Staff Sign In',
 }: StaffGateRenditionProps) {
   return (
-    <div className={classes['centerWrap']}>
+    <main className={classes['centerWrap']} aria-busy={mode === 'loading' ? true : undefined}>
       <div className={classes['cardBox']}>
         {mode === 'loading' ? (
-          <AppCard title="Verifying Staff Session" icon="clock">
+          <AppCard title="Verifying Staff Session" icon="clock" titleOrder={1}>
             <div className={classes['stack']}>
               <AppSystemStateBanner
                 state="bootstrapping"
@@ -50,6 +50,7 @@ export function StaffGateRendition({
             title="Staff Authentication Required"
             subtitle="Sign in with your seeded municipal staff account to continue."
             icon="lock"
+            titleOrder={1}
           >
             <AppText tone="muted" size="sm">
               Public registration is disabled. Use your assigned department reviewer or maintenance
@@ -64,7 +65,7 @@ export function StaffGateRendition({
             </div>
           </AppCard>
         ) : mode === 'forbidden' ? (
-          <AppCard title="Access Outside Assigned Role" icon="lock">
+          <AppCard title="Access Outside Assigned Role" icon="lock" titleOrder={1}>
             <AppErrorBanner
               tone="warning"
               title="Role Scope Restriction"
@@ -77,7 +78,7 @@ export function StaffGateRendition({
             </div>
           </AppCard>
         ) : (
-          <AppCard title="Session Verification Failed" icon="alertCircle">
+          <AppCard title="Session Verification Failed" icon="alertCircle" titleOrder={1}>
             <div className={classes['stack']}>
               <AppErrorBanner
                 tone="danger"
@@ -96,6 +97,6 @@ export function StaffGateRendition({
           </AppCard>
         )}
       </div>
-    </div>
+    </main>
   );
 }

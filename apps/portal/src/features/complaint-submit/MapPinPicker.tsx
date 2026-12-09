@@ -176,7 +176,9 @@ export default function MapPinPicker({
     (lat: number, lon: number) => {
       stopWatching();
       setAccuracy(null);
-      setGpsStatus((prev) => (prev === 'locating' ? 'idle' : prev));
+      // A manual pin supersedes any earlier denied/unsupported GPS state so the
+      // hint reflects the pinned location instead of the stale permission error.
+      setGpsStatus('idle');
       commitCoordinates(lat, lon);
     },
     [stopWatching, commitCoordinates],

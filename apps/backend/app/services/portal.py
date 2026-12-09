@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.agents.complaint_agent.authorities import CATEGORY_KEYWORDS, _keyword_score
+from app.domain.taxonomy import CATEGORY_TO_DEPARTMENT, DEPARTMENT_METADATA
 from app.errors.catalog import (
     ConsistencyDeclinedError,
     ProviderUnavailableError,
@@ -32,16 +33,14 @@ from app.schemas.portal import (
 )
 from app.services.common import write_audit_log
 from app.services.intake_triage import run_background_triage
-from app.services.mvp_shared import (
-    CATEGORY_TO_DEPARTMENT,
-    DEPARTMENT_METADATA,
-    db_status_to_lifecycle,
+from app.services.pii_masking import mask_pii
+from app.services.runtime import get_runtime
+from app.services.status_mapping import db_status_to_lifecycle
+from app.services.ticket_codes import (
     generate_ticket_code,
-    mask_pii,
     resolve_ticket_by_identifier,
     resolve_ticket_code,
 )
-from app.services.runtime import get_runtime
 from app.utils.arabic_normalizer import normalize_arabic
 
 logger = logging.getLogger(__name__)
@@ -90,7 +89,7 @@ def list_departments(db: Session) -> list[DepartmentOptionOut]:
             cat_items.append(
                 CategoryOptionOut(
                     id=str(cat.id),
-                    key=cat.name,
+                    key=cat.name,  # type: ignore[arg-type]  # validated against CategoryKey in domain/types
                     name_en=label_en,
                     name_ar=label_ar,
                     label_en=label_en,
@@ -102,7 +101,7 @@ def list_departments(db: Session) -> list[DepartmentOptionOut]:
         result.append(
             DepartmentOptionOut(
                 id=str(dept.id),
-                key=key,  # type: ignore[arg-type]
+                key=key,  # type: ignore[arg-type]  # validated against DepartmentKey
                 name_en=label_en,
                 name_ar=label_ar,
                 label_en=label_en,
@@ -277,6 +276,7 @@ def submit_complaint(
             lat=payload.location.lat,
             lng=payload.location.lon,
             address=payload.location.address_text,
+            governorate=payload.location.governorate,
             needs_manual_review=False,
             recommendations=[],
         )
@@ -350,10 +350,10 @@ def track_ticket(db: Session, ticket_id: str) -> TrackingResponseOut:
     )
     return TrackingResponseOut(
         ticket_id=resolve_ticket_code(ticket),
-        status=lifecycle_status,
-        category=category_key,
-        department=department_key,
-        created_at=ticket.created_at,
-        updated_at=ticket.updated_at,
+        status=lifecycle_status,  # type: ignore[arg-type]  # validated against TicketLifecycleStatus
+        category=category_key,  # type: ignore[arg-type]  # validated against CategoryKey
+        department=department_key,  # type: ignore[arg-type]  # validated against DepartmentKey
+        created_at=ticket.created_at,  # type: ignore[arg-type]  # datetime from DB
+        updated_at=ticket.updated_at,  # type: ignore[arg-type]  # datetime from DB
         decline_reason=ticket.decline_reason if lifecycle_status == "Declined" else None,
     )

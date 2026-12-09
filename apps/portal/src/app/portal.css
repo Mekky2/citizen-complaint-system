@@ -1,8 +1,13 @@
-/* Portal font bridge mapping next/font/google variables into @ccs/ui tokens.
+/* Portal font bridge mapping next/font variables into @ccs/ui tokens.
+ * RB Arabic is unicode-range limited to Arabic script; the Latin face keeps
+ * every English, numeric, e-mail, and URL run on the existing typography.
  * Raw color/px/rem literals are forbidden here; reference --ccs-* tokens only.
  */
 :root {
   --ccs-font-sans:
-    var(--ccs-font-noto-arabic), var(--ccs-font-noto-latin), "Noto Sans Arabic", "Noto Sans",
+    var(--ccs-font-rb-arabic), var(--ccs-font-noto-latin), "Noto Sans", "Noto Sans Arabic",
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ccs-font-arabic:
+    var(--ccs-font-rb-arabic), var(--ccs-font-noto-latin), "Noto Sans", "Noto Sans Arabic",
+    system-ui, sans-serif;
 }

@@ -14,6 +14,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.domain.taxonomy import DEPARTMENT_METADATA
 from app.domain.types import (
     AttachmentKind,
     AttachmentMimeType,
@@ -23,8 +24,8 @@ from app.domain.types import (
     StaffRole,
     TicketLifecycleStatus,
 )
+from app.domain.validation import strip_bidi_controls
 from app.schemas.portal import AttachmentInputIn
-from app.services.mvp_shared import DEPARTMENT_METADATA, strip_bidi_controls
 
 
 class StaffLocationOut(BaseModel):
@@ -109,7 +110,7 @@ class TicketSummaryOut(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     ticket_id: str
-    department: DepartmentKey
+    department: DepartmentKey | None
     category: CategoryKey | None
     severity: SeverityLevel
     status: TicketLifecycleStatus

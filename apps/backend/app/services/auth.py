@@ -88,8 +88,8 @@ def authenticate_user(db: Session, identifier: str, password: str) -> tuple[User
 def login(db: Session, payload: LoginIn) -> dict:
     user, role = authenticate_user(db, payload.identifier, payload.password)
     return {
-        "access_token": create_access_token(str(user.id), role),
-        "refresh_token": create_refresh_token(str(user.id), role),
+        "access_token": create_access_token(user.id, role),
+        "refresh_token": create_refresh_token(user.id, role),
         "token_type": "bearer",
     }
 
@@ -119,7 +119,7 @@ def refresh_access_token(db: Session, refresh_token: str) -> dict:
         raise invalid
 
     return {
-        "access_token": create_access_token(str(user.id), role),
-        "refresh_token": create_refresh_token(str(user.id), role),
+        "access_token": create_access_token(user.id, role),
+        "refresh_token": create_refresh_token(user.id, role),
         "token_type": "bearer",
     }

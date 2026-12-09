@@ -497,6 +497,17 @@ def test_parse_keys_json_and_configs_from_settings(monkeypatch: pytest.MonkeyPat
     assert parsed[0].provider == "gemini"
     assert parsed[1].cost_tier == "low"
 
+    # Isolate from ambient provider keys: this test asserts the exact key set it configures.
+    for var in (
+        "LLM_API_KEY",
+        "LLM_API_KEYS",
+        "GEMINI_API_KEY",
+        "GEMINI_API_KEYS",
+        "GROQ_API_KEY",
+        "GROQ_API_KEYS",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
     monkeypatch.setenv("LLM_KEYS_JSON", raw_json)
     monkeypatch.setenv("GEMINI_API_KEYS", "gem-env-3333,changeme")
     monkeypatch.setenv("GROQ_API_KEY", "gsk-env-4444")

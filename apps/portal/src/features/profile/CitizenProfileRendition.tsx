@@ -2,13 +2,12 @@
 
 import { maskNationalId } from '@ccs/core/i18n';
 import { portalPaths } from '@ccs/core/routing';
-import type { Locale, OperationalState } from '@ccs/core/types';
+import type { Locale } from '@ccs/core/types';
 import {
   AppBidiText,
   AppButton,
   AppCard,
   AppDevErrorDebugger,
-  type AppDevErrorDetails,
   AppEmptyState,
   AppIcon,
   AppPageHeader,
@@ -18,29 +17,12 @@ import {
 import Link from 'next/link';
 import type { CitizenProfile } from '../../lib/schemas';
 import { getPortalCopy } from '../../shared/messages';
+import type { QueryOutcome } from '../../shared/queryOutcome';
 import classes from './CitizenProfile.module.css';
-
-export type ProfileOutcome =
-  | { readonly kind: 'unauthenticated' }
-  | { readonly kind: 'loading'; readonly operationalState: OperationalState }
-  | {
-      readonly kind: 'error';
-      readonly operationalState: OperationalState;
-      readonly message: string;
-      readonly devError?: AppDevErrorDetails | undefined;
-    }
-  | {
-      readonly kind: 'ready';
-      readonly profile: CitizenProfile;
-      readonly operationalState: OperationalState;
-      readonly isRefreshing: boolean;
-      readonly refreshError?: string | undefined;
-      readonly devError?: AppDevErrorDetails | undefined;
-    };
 
 export interface CitizenProfileRenditionProps {
   readonly locale: Locale;
-  readonly outcome: ProfileOutcome;
+  readonly outcome: QueryOutcome<CitizenProfile>;
   readonly onRetry: () => void;
 }
 
@@ -121,7 +103,7 @@ export function CitizenProfileRendition({
                   <span>{copy.citizenNameLabel}</span>
                 </dt>
                 <dd className={classes['fieldValue']}>
-                  <AppBidiText>{outcome.profile.name}</AppBidiText>
+                  <AppBidiText>{outcome.data.name}</AppBidiText>
                 </dd>
               </div>
 
@@ -139,7 +121,7 @@ export function CitizenProfileRendition({
                   <span>{copy.registerPhoneLabel}</span>
                 </dt>
                 <dd className={classes['fieldValue']} dir="ltr">
-                  {outcome.profile.phone ?? copy.notProvided}
+                  {outcome.data.phone ?? copy.notProvided}
                 </dd>
               </div>
 
@@ -149,18 +131,18 @@ export function CitizenProfileRendition({
                   <span>{copy.registerEmailLabel}</span>
                 </dt>
                 <dd className={classes['fieldValue']} dir="ltr">
-                  {outcome.profile.email ?? copy.notProvided}
+                  {outcome.data.email ?? copy.notProvided}
                 </dd>
               </div>
 
-              {outcome.profile.national_id ? (
+              {outcome.data.national_id ? (
                 <div className={classes['fieldItem']}>
                   <dt className={classes['fieldHeader']}>
                     <AppIcon name="fileText" size={14} />
                     <span>{copy.nationalIdLabel}</span>
                   </dt>
                   <dd className={classes['fieldValue']} dir="ltr">
-                    {maskNationalId(outcome.profile.national_id)}
+                    {maskNationalId(outcome.data.national_id)}
                   </dd>
                 </div>
               ) : null}

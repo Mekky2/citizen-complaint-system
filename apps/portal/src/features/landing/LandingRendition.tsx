@@ -52,11 +52,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
           <p className={classes['heroBody']}>{copy.landingHeroBody}</p>
           <div className={classes['heroActions']}>
             <Link href={portalPaths.submit()} className={classes['linkButton']}>
-              <AppButton
-                variant="secondary"
-                size="md"
-                leftSection={<AppIcon name="plus" size={16} />}
-              >
+              <AppButton variant="ghost" size="md" leftSection={<AppIcon name="plus" size={16} />}>
                 {copy.landingCtaSubmit}
               </AppButton>
             </Link>
@@ -83,7 +79,7 @@ export function LandingRendition({ locale, isAuthenticated }: LandingRenditionPr
         </div>
         <div className={classes['cardGrid']}>
           {features.map((feature) => (
-            <AppCard key={feature.title} title={feature.title} icon={feature.icon}>
+            <AppCard key={feature.title} title={feature.title} icon={feature.icon} titleOrder={3}>
               <AppText size="sm" tone="muted">
                 {feature.body}
               </AppText>

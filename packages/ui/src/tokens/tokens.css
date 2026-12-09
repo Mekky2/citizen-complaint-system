@@ -99,7 +99,8 @@
   --ccs-timeline-track-width: var(--ccs-raw-timeline-track);
 
   /* Typography */
-  --ccs-font-sans: var(--font-noto-sans-arabic), var(--font-noto-sans), var(--ccs-raw-font-sans);
+  --ccs-font-sans: var(--ccs-raw-font-sans);
+  --ccs-font-arabic: "Noto Sans Arabic", var(--ccs-raw-font-sans);
   --ccs-font-mono: var(--ccs-raw-font-mono);
   --ccs-fs-xs: var(--ccs-raw-fs-xs);
   --ccs-fs-sm: var(--ccs-raw-fs-sm);
@@ -111,6 +112,7 @@
   --ccs-fs-h3: var(--ccs-raw-fs-h3);
   --ccs-fs-h2: var(--ccs-raw-fs-h2);
   --ccs-fs-h1: var(--ccs-raw-fs-h1);
+  --ccs-fs-hero: var(--ccs-raw-fs-hero);
   --ccs-lh-tight: var(--ccs-raw-lh-tight);
   --ccs-lh-base: var(--ccs-raw-lh-base);
   --ccs-lh-relaxed: var(--ccs-raw-lh-relaxed);
@@ -147,4 +149,26 @@
   --ccs-elevation-card: var(--ccs-raw-shadow-none);
   --ccs-elevation-popover: var(--ccs-raw-shadow-level2);
   --ccs-elevation-modal: var(--ccs-raw-shadow-level3);
+}
+
+/* Arabic script scale. Applies only when the document/region language is Arabic,
+ * so the English admin chrome and English portal toggle keep their original scale.
+ * `:root:lang(ar)` is more specific than Mantine's `:root` variable block, so the
+ * scale wins regardless of stylesheet injection order.
+ */
+:root:lang(ar) {
+  --ccs-fs-xs: var(--ccs-raw-ar-fs-xs);
+  --ccs-fs-sm: var(--ccs-raw-ar-fs-sm);
+  --ccs-fs-body-sm: var(--ccs-raw-ar-fs-body-sm);
+  --ccs-fs-md: var(--ccs-raw-ar-fs-md);
+  --ccs-fs-lg: var(--ccs-raw-ar-fs-lg);
+  --ccs-fs-xl: var(--ccs-raw-ar-fs-xl);
+  --ccs-fs-headline-lg-mobile: var(--ccs-raw-ar-fs-headline-lg-mobile);
+  --ccs-fs-h3: var(--ccs-raw-ar-fs-h3);
+  --ccs-fs-h2: var(--ccs-raw-ar-fs-h2);
+  --ccs-fs-h1: var(--ccs-raw-ar-fs-h1);
+  --ccs-fs-hero: var(--ccs-raw-ar-fs-hero);
+  --ccs-lh-tight: var(--ccs-raw-ar-lh-tight);
+  --ccs-lh-base: var(--ccs-raw-ar-lh-base);
+  --ccs-lh-relaxed: var(--ccs-raw-ar-lh-relaxed);
 }

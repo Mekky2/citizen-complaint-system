@@ -1,8 +1,18 @@
 """Models for: maintenance_tasks, task_evidence, verifications (database/init/03_tables.sql, section 7)."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,6 +28,8 @@ class MaintenanceTask(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
             "ticket_id", "attempt_number", name="maintenance_tasks_ticket_attempt_unique"
         ),
         CheckConstraint("attempt_number >= 1", name="maintenance_tasks_attempt_positive_check"),
+        Index("idx_maintenance_tasks_ticket_id", "ticket_id"),
+        Index("idx_maintenance_tasks_team_id", "team_id"),
     )
 
     ticket_id: Mapped[uuid.UUID] = mapped_column(
@@ -34,17 +46,18 @@ class MaintenanceTask(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
         pg_enum(TaskStatus, "task_status_enum"), nullable=False, server_default=text("'assigned'")
     )
     notes: Mapped[str | None] = mapped_column(Text)
-    assigned_at: Mapped["object"] = mapped_column(
+    assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
-    started_at: Mapped["object"] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped["object"] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class TaskEvidence(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "task_evidence"
     __table_args__ = (
         CheckConstraint("stage IN ('progress', 'after')", name="task_evidence_stage_check"),
+        Index("idx_task_evidence_task_id", "task_id"),
     )
 
     task_id: Mapped[uuid.UUID] = mapped_column(
@@ -57,6 +70,7 @@ class TaskEvidence(Base, UUIDPKMixin, TimestampMixin):
 
 class Verification(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "verifications"
+    __table_args__ = (Index("idx_verifications_task_id", "task_id"),)
 
     task_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("maintenance_tasks.id", ondelete="RESTRICT"), nullable=False

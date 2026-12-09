@@ -7,9 +7,9 @@ import type { InteractiveStatus, Locale, TicketStatus } from '@ccs/core/types';
 import { Effect } from 'effect';
 import { useState } from 'react';
 import { listCitizenTicketsEffect } from '../../lib/api';
-import { formatAppErrorMessage, toDevErrorDetails } from '../../lib/errorMessages';
 import { useCitizenSessionCondition } from '../../lib/session';
-import { type MyTicketsOutcome, MyTicketsRendition } from './MyTicketsRendition';
+import { buildQueryOutcome } from '../../shared/queryOutcome';
+import { MyTicketsRendition } from './MyTicketsRendition';
 
 export function MyTicketsView() {
   const { direction } = useDirectionCondition('rtl');
@@ -31,34 +31,15 @@ export function MyTicketsView() {
     { enabled: accessToken !== undefined },
   );
 
-  const outcome: MyTicketsOutcome = (() => {
-    if (sessionCondition.status !== 'authenticated') {
-      return { kind: 'unauthenticated' };
-    }
-    if (ticketsQuery.data !== undefined) {
-      return {
-        kind: 'ready',
-        tickets: ticketsQuery.data,
-        operationalState: ticketsQuery.operationalState,
-        isRefreshing: ticketsQuery.isRefreshing,
-        ...(ticketsQuery.isError
-          ? {
-              refreshError: formatAppErrorMessage(ticketsQuery.error, locale),
-              devError: toDevErrorDetails(ticketsQuery.error),
-            }
-          : {}),
-      };
-    }
-    if (ticketsQuery.isError) {
-      return {
-        kind: 'error',
-        operationalState: ticketsQuery.operationalState,
-        message: formatAppErrorMessage(ticketsQuery.error, locale),
-        devError: toDevErrorDetails(ticketsQuery.error),
-      };
-    }
-    return { kind: 'loading', operationalState: ticketsQuery.operationalState };
-  })();
+  const outcome = buildQueryOutcome({
+    authenticated: sessionCondition.status === 'authenticated',
+    data: ticketsQuery.data,
+    operationalState: ticketsQuery.operationalState,
+    isRefreshing: ticketsQuery.isRefreshing,
+    isError: ticketsQuery.isError,
+    error: ticketsQuery.error,
+    locale,
+  });
 
   const refreshStatus: InteractiveStatus = ticketsQuery.isRefreshing
     ? 'working'

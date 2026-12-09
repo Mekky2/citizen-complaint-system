@@ -48,7 +48,7 @@ export function StaffLoginRendition({
   onSubmit,
 }: StaffLoginRenditionProps) {
   return (
-    <div className={classes['page']}>
+    <main className={classes['page']}>
       <div className={classes['container']}>
         <div className={classes['brandHeader']}>
           <span className={classes['brandMark']} aria-hidden="true">
@@ -64,6 +64,7 @@ export function StaffLoginRendition({
           title="Staff Sign In"
           subtitle="Use your seeded municipal reviewer or maintenance account."
           icon="lock"
+          titleOrder={2}
         >
           <form className={classes['form']} onSubmit={onSubmit} noValidate>
             {isOffline ? (
@@ -131,6 +132,6 @@ export function StaffLoginRendition({
           </form>
         </AppCard>
       </div>
-    </div>
+    </main>
   );
 }

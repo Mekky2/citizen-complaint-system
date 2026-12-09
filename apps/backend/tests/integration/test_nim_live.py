@@ -1,6 +1,7 @@
 """OPT-IN live smoke test against the real NVIDIA NIM API.
 
-Skipped automatically unless a real LLM_API_KEY is configured (backend/.env or environment).
+Skipped automatically unless a real LLM_API_KEY or NVIDIA_API_KEY is configured
+(backend/.env or environment; LLM_API_KEY wins when both are present).
 Run only these:   pytest -m live -v
 It sends three tiny, non-personal prompts. It checks the connection and that the model returns
 parseable JSON in the shapes the agent expects. It does NOT measure quality (use run_eval).
@@ -12,12 +13,11 @@ from app.agents.complaint_agent import tools
 from app.agents.complaint_agent.nim_client import build_llm_client
 from app.core.config import Settings
 
-_PLACEHOLDERS = {"", "changeme", "your-nvidia-nim-api-key"}
-_KEY = Settings().llm_api_key.strip()
+_KEY = Settings().effective_llm_api_key.strip()
 
 pytestmark = [
     pytest.mark.live,
-    pytest.mark.skipif(_KEY.lower() in _PLACEHOLDERS, reason="LLM_API_KEY is not configured"),
+    pytest.mark.skipif(not _KEY, reason="LLM_API_KEY / NVIDIA_API_KEY is not configured"),
 ]
 
 

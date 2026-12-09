@@ -14,7 +14,7 @@ bunx supabase start --agent no
 bunx supabase status --agent no -o env
 bun install
 bun run seed         # seed local Supabase Auth users, departments/categories, demo tickets
-bun run dev          # turbo run dev -> apps/portal (3000) & apps/admin (3001)
+bun run dev          # turbo run dev -> apps/portal (3000, or 3200 when overridden) & apps/admin (3001)
 bun run check        # biome check . && bun run scripts/check.ts (Biome + 4 static gates)
 ```
 
@@ -33,8 +33,30 @@ bun run check        # biome check . && bun run scripts/check.ts (Biome + 4 stat
 | **Supabase Local** | Docker (`bunx supabase start --agent no`) | Postgres `54322`, Studio `54323`, Auth/Storage `54321` | Relational DB, staff Auth (JWT), `complaints` & `proofs` Storage buckets (`[api] enabled = false`) |
 | **api (`apps/backend/`)** | FastAPI (Python 3.12, `uv run uvicorn app.main:app --port 8000`) | `8000` | HTTP API, JWT verification, sync AI validation, Repository+Service state machine, `audit_log`, `/internal/jobs/*` |
 | **worker (`packages/agents/`)** | Python 3.12 (`uv run python -m ccs_agents.worker`) | — (polls `localhost:8000`) | LangGraph 3-step async pipeline; holds no DB credentials |
-| **portal (`apps/portal/`)** | Next.js 16 (Bun + Turbo, `@ccs/core`, `@ccs/ui`) | `3000` | Arabic-first RTL citizen submission (`react-leaflet`) & tracking |
+| **portal (`apps/portal/`)** | Next.js 16 (Bun + Turbo, `@ccs/core`, `@ccs/ui`) | `3000` (local override: `3200`) | Arabic-first RTL citizen submission (`react-leaflet`) & tracking |
 | **dashboard (`apps/admin/`)** | Next.js 16 (Bun + Turbo, `@ccs/core`, `@ccs/ui`) | `3001` | English LTR 3-screen staff triage, maintenance & verification UI |
+
+## Project-local toolchain bootstrap
+
+On a machine (or headless container) that has neither `bun` nor `uv`, bootstrap both **project-locally** under the
+gitignored `.tools/` — never system-wide (AGENTS.md §8):
+
+```bash
+# bun (one-time npm exception allowed by AGENTS.md §3.2 — only ever touches .tools/)
+#   .tools/package.json pins { "dependencies": { "bun": "^1.4.4" } }
+npm install --prefix .tools          # -> .tools/node_modules/.bin/{bun,bunx}
+# uv (fetch the release tarball INTO the workspace; /tmp writes may be permission-denied)
+curl -sL -o .tools/dl/uv.tar.gz https://github.com/astral-sh/uv/releases/download/<ver>/uv-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf .tools/dl/uv.tar.gz -C .tools/dl && cp .tools/dl/uv-*/uv .tools/dl/uv-*/uvx .tools/bin/ && chmod +x .tools/bin/uv .tools/bin/uvx
+export PATH="$PWD/.tools/bin:$PWD/.tools/node_modules/.bin:$PATH"
+bun --version && uv --version       # expect bun 1.4.4 (repo packageManager pin)
+# then the normal flow:
+bun install --frozen-lockfile
+uv --directory apps/backend sync --frozen --python 3.12   # pin 3.12: >=3.15 has no zstandard wheel yet
+```
+
+Both paths are private per AGENTS.md §7 (`.gitignore` entries: `.tools/`). Prefer an already-installed system
+`bun`/`uv` when present; this bootstrap is for environments that lack them.
 
 ## Future production target (Railway)
 
@@ -53,9 +75,8 @@ If the project moves past the local course demo into production ([ADR-0012](../d
 
 | Job | Runs | Triggers |
 |---|---|---|
-| `backend` | `uv run ruff check .`, `uv run mypy`, `uv run pytest` (state machine, scoping, JWT, endpoints) | `apps/backend/`, `packages/agents/`, `uv.lock` |
-| `agents` | `uv run pytest` offline replay fixtures + PII-boundary test | `packages/agents/` |
-| `frontend` | `bun run check` (`biome check .` + 4 static gates), `turbo run build` (plus `turbo run typecheck`) | `apps/portal/`, `apps/admin/`, `packages/core/`, `packages/ui/`, `scripts/`, `package.json`, `turbo.json`, `biome.json`, `bun.lock` |
+| `backend` | `uv sync --frozen` (Python 3.12), `uv run ruff check .`, `uv run pytest tests/unit` | every push/PR except `docs/**` and `*.md`-only changes |
+| `frontend` | `bun install --frozen-lockfile`, `bun run check` (`biome check .` + 4 static gates), `bun run build` | every push/PR except `docs/**` and `*.md`-only changes |
 
 ## Testing strategy
 
@@ -89,8 +110,9 @@ via `bunx supabase status --agent no -o env`.
 | `SUPABASE_PUBLISHABLE_KEY` | `apps/backend/` | Supabase Publishable key (`sb_publishable_...`) |
 | `SUPABASE_SECRET_KEY` | `apps/backend/` | Supabase Secret key (`sb_secret_...`; **no** legacy `service_role` key) |
 | `GROQ_API_KEY`, `SYNC_MODEL`, `PIPELINE_MODEL` | `apps/backend/`, `packages/agents/` | Groq API credentials and two-tier model names |
+| `NVIDIA_API_KEY` | `apps/backend/` | Optional NIM fallback used only when `LLM_API_KEY` is empty or a placeholder |
 | `SYNC_TIMEOUT_SECONDS` (`5`), `PIPELINE_TIMEOUT_SECONDS` (`30`), `STEP_TIMEOUT_SECONDS` (`10`) | `apps/backend/`, `packages/agents/` | Hard timeout budgets |
 | `MAX_CALLS_PER_TICKET` (`6`), `MAX_CALLS_PER_STEP` (`2`), `JOB_LEASE_SECONDS` (`90`), `MAX_JOB_ATTEMPTS` (`2`) | `apps/backend/`, `packages/agents/` | Call budgets and Postgres job lease policy |
-| `WORKER_SHARED_SECRET`, `CORS_ORIGINS` | `apps/backend/`, `packages/agents/` | Internal worker auth header and allowed frontend origins |
+| `WORKER_SHARED_SECRET`, `CORS_ORIGINS` | `apps/backend/`, `packages/agents/` | Internal worker auth header and allowed frontend origins (defaults include portal `3000` and admin `3001`; legacy portal `3200` removed) |
 
 Secrets stay in git-ignored `.env` / `.env.<mode>` files only (templates live in `.env.example` and `.env.{dev,test,staging,production}.example`).

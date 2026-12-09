@@ -30,8 +30,7 @@ the user must understand.
   `Intl.PluralRules` / ICU form; one-plural-two-forms silently produces wrong counts for Arabic.
 * Number and date rendering follows the locale, not the language: Western Arabic numerals are the norm in Egyptian
   digital forms; apply one convention consistently across `@ccs/core/i18n`.
-* Fonts: a face carrying both Arabic and Latin glyph coverage, subset per script. Arabic needs its shaping features
-  (`init`, `medi`, `fina`, `rlig`, `mark`) preserved when subsetting, or the script breaks mid-word.
+* Fonts: one Arabic-only face (`RB` Regular/Bold, shared in `packages/ui/src/assets/fonts/arabic/`) loaded by both Next.js apps via `next/font/local` with an Arabic `unicode-range`, plus the existing Latin stack (`Noto Sans`) for English, numbers, e-mail, and URL runs. Arabic needs its shaping features (`init`, `medi`, `fina`, `rlig`, `mark`) preserved when subsetting, or the script breaks mid-word; the shipped `RB` files keep GSUB/GPOS `arab` tables intact. The `:lang(ar)` token override carries the larger Arabic size/line-height scale (`docs/tech/frontend-ui-architecture.md`).
 
 ## Dashboard rules
 

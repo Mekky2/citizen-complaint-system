@@ -32,7 +32,7 @@ export function AppPageHeader({
               <BaseIcon name={icon} size={20} />
             </span>
           ) : null}
-          <BaseTitle order={2} className={classes['title']}>
+          <BaseTitle order={1} className={classes['title']}>
             {title}
           </BaseTitle>
         </div>

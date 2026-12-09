@@ -31,3 +31,5 @@ from the highest in use.
 | [0012](0012-supabase-local-and-auth-storage-boundaries.md) | Supabase Local for Postgres/Auth/Storage; Bearer JWT + CORS; local-first demo | Accepted; refines 0003, 0009, 0010 |
 | [0013](0013-mvp-scope-trim-for-agent-focus.md) | MVP scope trim to prioritize the AI agents pipeline | Accepted |
 | [0014](0014-shared-core-ui-mantine-effect-zod-biome.md) | Monorepo workspaces (`apps/*` + `packages/*`), `@ccs/core` + `@ccs/ui`, Mantine 9, Effect v4 + Zod v4, Biome | Accepted; supersedes no-shared-pkg in 0002 and Tailwind in 0011 |
+| [0015](0015-existing-docs-are-spec-of-record.md) | Existing `docs/` tree is the spec of record; no parallel SPEC/GLOSSARY/adr tree | Settled |
+| [0016](0016-round2-architecture-improvements.md) | ROUND 2 architecture record: backend trio built unwired then removed as dead code; staff workspace + `QueryOutcome` landed | Superseded |

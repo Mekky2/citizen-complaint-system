@@ -396,6 +396,18 @@ export function makeFetchApiClientLive(config: FetchApiClientConfig): Layer.Laye
                 init.body = JSON.stringify(options.body);
               }
               return await fetchFn(url, init);
+            } catch (cause) {
+              // Effect interruption aborts the linked signal. Resolve to a
+              // synthetic closed-request response instead of letting the
+              // aborted fetch promise reject unhandled after the fiber stops
+              // observing it (shows up as a noisy `unhandledRejection`).
+              if (linked.signal.aborted) {
+                return new Response(null, {
+                  status: 499,
+                  statusText: 'Client Closed Request',
+                });
+              }
+              throw cause;
             } finally {
               linked.cleanup();
             }

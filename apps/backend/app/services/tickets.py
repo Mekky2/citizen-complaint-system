@@ -15,6 +15,7 @@ from app.models.ticket import Ticket, TicketMedia, TicketStatusHistory
 from app.repositories.tickets import TicketRepository
 from app.schemas.ticket import TicketCreateIn, TicketMediaCreateIn
 from app.services.common import write_audit_log
+from app.services.ticket_codes import resolve_ticket_by_identifier
 
 
 def create_ticket(db: Session, payload: TicketCreateIn, *, citizen_id: uuid.UUID) -> Ticket:
@@ -56,6 +57,16 @@ def create_ticket(db: Session, payload: TicketCreateIn, *, citizen_id: uuid.UUID
 def get_ticket(db: Session, ticket_id: uuid.UUID, *, with_details: bool = False) -> Ticket:
     repo = TicketRepository(db)
     ticket = repo.get_with_details(ticket_id) if with_details else repo.get_by_id(ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
+    return ticket
+
+
+def get_ticket_by_identifier(
+    db: Session, identifier: str, *, with_details: bool = False
+) -> Ticket:
+    """Resolve an 8-char ticket code or a UUID string to a ticket row."""
+    ticket = resolve_ticket_by_identifier(db, identifier, with_details=with_details)
     if ticket is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
     return ticket

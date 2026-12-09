@@ -11,8 +11,9 @@ own type checking fight a column that is deliberately flexible.
 """
 
 import uuid
+from datetime import date
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Integer, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +29,7 @@ except ImportError:  # pragma: no cover - only hit if pgvector isn't installed y
 
 class LegalKnowledgeDocument(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "legal_knowledge_documents"
+    __table_args__ = (Index("idx_legal_knowledge_documents_department_id", "department_id"),)
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
     source_type: Mapped[LegalSourceType] = mapped_column(
@@ -38,7 +40,7 @@ class LegalKnowledgeDocument(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
         UUID(as_uuid=True), ForeignKey("departments.id", ondelete="SET NULL")
     )
     content: Mapped[str] = mapped_column(Text, nullable=False)
-    published_date: Mapped["object"] = mapped_column(Date, nullable=True)
+    published_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class LegalKnowledgeChunk(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):

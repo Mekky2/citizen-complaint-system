@@ -1,5 +1,9 @@
 """Tickets: citizen creation, access control (IDOR check), supervisor access, status transitions."""
 
+import uuid
+
+from app.models.enums import TicketStatus
+from app.models.ticket import Ticket
 from tests.conftest import auth_headers
 
 
@@ -35,12 +39,16 @@ def test_citizen_can_only_access_own_ticket(client, citizen_token, citizen_token
 def test_citizen_list_only_shows_own_tickets(client, citizen_token_factory):
     token_a, _ = citizen_token_factory()
     token_b, _ = citizen_token_factory()
-    ticket_a = _create_ticket(client, token_a)
+    _create_ticket(client, token_a)
 
-    resp = client.get("/api/v1/tickets", headers=auth_headers(token_b))
-    assert resp.status_code == 200
-    ids = {t["id"] for t in resp.json()}
-    assert ticket_a["id"] not in ids
+    resp_a = client.get("/api/v1/tickets", headers=auth_headers(token_a))
+    assert resp_a.status_code == 200
+    codes_a = {t["ticket_id"] for t in resp_a.json()}
+    assert len(codes_a) >= 1  # canonical shape exposes the 8-char ticket_id
+
+    resp_b = client.get("/api/v1/tickets", headers=auth_headers(token_b))
+    assert resp_b.status_code == 200
+    assert all(t["ticket_id"] not in codes_a for t in resp_b.json())
 
 
 def test_supervisor_can_access_any_ticket(client, citizen_token, supervisor_token):
@@ -50,7 +58,7 @@ def test_supervisor_can_access_any_ticket(client, citizen_token, supervisor_toke
 
 
 def test_status_transition_trigger_ai_run_moves_ticket_to_under_ai_review(
-    client, citizen_token, supervisor_token
+    client, db, citizen_token, supervisor_token
 ):
     ticket = _create_ticket(client, citizen_token)
     resp = client.post(
@@ -63,8 +71,78 @@ def test_status_transition_trigger_ai_run_moves_ticket_to_under_ai_review(
     # network call, and is not rolled back by the AI service being down.
     assert resp.json()["status"] in ("failed", "succeeded")
 
+    # The canonical citizen read contract exposes the visible lifecycle state
+    # (under_ai_review maps to "Received"); the internal DB status is asserted
+    # directly so the state-machine fact stays covered.
     resp = client.get(f"/api/v1/tickets/{ticket['id']}", headers=auth_headers(supervisor_token))
-    assert resp.json()["status"] == "under_ai_review"
+    assert resp.json()["status"] == "Received"
+    row = db.get(Ticket, uuid.UUID(ticket["id"]))
+    assert row is not None and row.status == TicketStatus.under_ai_review
+
+
+# ---------------------------------------------------------------------------
+# Canonical citizen ticket contract (TicketSummary / TicketDetail in @ccs/core)
+# ---------------------------------------------------------------------------
+
+SUMMARY_KEYS = {
+    "ticket_id",
+    "department",
+    "category",
+    "severity",
+    "status",
+    "needs_manual_review",
+    "created_at",
+    "updated_at",
+}
+
+
+def test_citizen_list_returns_canonical_summary_shape(client, citizen_token):
+    _create_ticket(client, citizen_token)
+    resp = client.get("/api/v1/tickets", headers=auth_headers(citizen_token))
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert rows, "expected the citizen's own ticket"
+    for row in rows:
+        assert SUMMARY_KEYS <= set(row)
+        assert isinstance(row["needs_manual_review"], bool)
+        assert row["status"] in {
+            "Received",
+            "Declined",
+            "Pending",
+            "Approved",
+            "Dismissed",
+            "In Progress",
+            "Verifying",
+            "Done",
+        }
+        assert row["severity"] in {"Critical", "High", "Medium", "Low", "Unclassified"}
+        assert row["department"] in {None, "water", "electricity", "roads", "garbage"}
+
+
+def test_citizen_empty_list_renders_valid_empty_array(client, citizen_token_factory):
+    token, _ = citizen_token_factory()
+    resp = client.get("/api/v1/tickets", headers=auth_headers(token))
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_citizen_detail_returns_canonical_shape_by_code(client, citizen_token):
+    created = _create_ticket(client, citizen_token)
+    listing = client.get("/api/v1/tickets", headers=auth_headers(citizen_token)).json()
+    code = next(row["ticket_id"] for row in listing)
+    resp = client.get(f"/api/v1/tickets/{code}", headers=auth_headers(citizen_token))
+    assert resp.status_code == 200
+    detail = resp.json()
+    assert SUMMARY_KEYS <= set(detail)
+    for key in ("description", "location", "citizen_name", "attachments", "audit_log"):
+        assert key in detail
+    assert detail["location"]["lat"] == 30.0
+    assert detail["location"]["lon"] == 31.0
+    assert detail["ticket_id"] == code
+    # UUID form still resolves to the same canonical record.
+    by_id = client.get(f"/api/v1/tickets/{created['id']}", headers=auth_headers(citizen_token))
+    assert by_id.status_code == 200
+    assert by_id.json()["ticket_id"] == code
 
 
 def test_citizen_cannot_create_ticket_on_behalf_of_admin_role_only_self(client, admin_token):

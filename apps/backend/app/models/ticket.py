@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Text, text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,12 @@ class Ticket(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
             "ticket_code ~ '^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$'",
             name="ck_tickets_ticket_code_format",
         ),
+        Index("idx_tickets_citizen_id", "citizen_id"),
+        Index("idx_tickets_category_id", "category_id"),
+        Index("idx_tickets_department_id", "department_id"),
+        Index("idx_tickets_status", "status"),
+        Index("idx_tickets_severity", "severity"),
+        Index("idx_tickets_created_at", "created_at"),
     )
 
     citizen_id: Mapped[uuid.UUID] = mapped_column(
@@ -64,6 +70,7 @@ class Ticket(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
 
 class TicketMedia(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "ticket_media"
+    __table_args__ = (Index("idx_ticket_media_ticket_id", "ticket_id"),)
 
     ticket_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False
@@ -76,6 +83,7 @@ class TicketMedia(Base, UUIDPKMixin, TimestampMixin):
 
 class TicketStatusHistory(Base, UUIDPKMixin, TimestampMixin):
     __tablename__ = "ticket_status_history"
+    __table_args__ = (Index("idx_ticket_status_history_ticket_id", "ticket_id"),)
 
     ticket_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False

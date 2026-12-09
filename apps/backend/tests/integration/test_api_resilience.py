@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.agents.complaint_agent.nim_client import LLMProviderError
+from app.api.routes import BUSY_OVERLOAD
 from app.main import create_app
 from app.services.llm_gateway import (
     KeyPool,
@@ -97,6 +98,26 @@ def client():
 def _post(client, message: str, session_id: str):
     # No user_id: the limiter falls back to the client IP, which is one value in tests.
     return client.post("/api/v1/chat", json={"message": message, "session_id": session_id})
+
+
+def _post_admitted(client, message: str, session_id: str, *, budget_seconds: float = 90.0):
+    """Post through admission control, honouring the documented 429/503 retry contract.
+
+    The concurrency gate deliberately sheds load with a polite 429/503 before any work
+    starts, so a burst may need a retry. ``500`` and the ``INTERNAL_FALLBACK`` 503 are real
+    failures and are returned untouched for the caller to assert on.
+    """
+    deadline = time.monotonic() + budget_seconds
+    while True:
+        response = _post(client, message, session_id)
+        if response.status_code == 200:
+            return response
+        shed = response.status_code == 429 or (
+            response.status_code == 503 and response.json().get("detail") == BUSY_OVERLOAD
+        )
+        if not shed or time.monotonic() >= deadline:
+            return response
+        time.sleep(0.05)
 
 
 def test_degraded_mode_still_answers_arabic_and_creates_tickets(client):
@@ -202,12 +223,12 @@ def test_hundred_concurrent_sessions_are_isolated_and_never_500(client):
 
     def run(index: int) -> tuple[int, int, dict, dict]:
         marker = f"Z{index}Q"
-        first = _post(
+        first = _post_admitted(
             client,
             f"تسريب مياه في ماسورة بشارع النيل في الجيزة رقم {marker}",
             f"load-{index}",
         )
-        confirmed = _post(client, "نعم أكد الإرسال", f"load-{index}")
+        confirmed = _post_admitted(client, "نعم أكد الإرسال", f"load-{index}")
         return index, first.status_code, first.json(), confirmed.json()
 
     started = time.perf_counter()
@@ -215,7 +236,8 @@ def test_hundred_concurrent_sessions_are_isolated_and_never_500(client):
         results = list(pool.map(run, range(sessions)))
     elapsed = time.perf_counter() - started
 
-    assert all(code == 200 for _index, code, _first, _confirmed in results)
+    rejected = [(index, code) for index, code, _first, _confirmed in results if code != 200]
+    assert not rejected, f"requests failed without a retryable shed response: {rejected[:5]}"
     for index, _code, first, confirmed in results:
         assert first["type"] == "complaint"
         assert f"Z{index}Q" in first["reply_ar"], "a reply must belong to its own session"

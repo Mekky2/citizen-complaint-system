@@ -41,6 +41,7 @@ interface SubmitWorkflowInput {
   readonly description: string;
   readonly coordinates: MapCoordinates;
   readonly addressText?: string | undefined;
+  readonly governorate?: string | undefined;
   readonly citizenName: string;
   readonly nationalId: string;
   readonly files: readonly File[];
@@ -60,6 +61,7 @@ function submitComplaintWorkflowEffect(
           lat: input.coordinates.lat,
           lon: input.coordinates.lon,
           ...(input.addressText !== undefined ? { address_text: input.addressText } : {}),
+          ...(input.governorate !== undefined ? { governorate: input.governorate } : {}),
         },
         citizen: {
           name: input.citizenName,
@@ -79,12 +81,16 @@ function buildFallbackDepartments(): readonly DepartmentOption[] {
       key: dept.key,
       name_en: dept.label.en,
       name_ar: dept.label.ar,
+      label_en: dept.label.en,
+      label_ar: dept.label.ar,
+      categories: [],
     }),
   );
 }
 
+/** Free-text address = street/landmark + city. Governorate travels as its own structured field. */
 function composeAddressText(fields: ComplaintFormFields): string | undefined {
-  const parts = [fields.addressText, fields.city, fields.governorate]
+  const parts = [fields.addressText, fields.city]
     .map((part) => stripBidiControls(part).trim())
     .filter((part) => part.length > 0);
   return parts.length > 0 ? parts.join(' — ') : undefined;
@@ -255,12 +261,14 @@ export function ComplaintSubmitView() {
 
     const addressText = composeAddressText(fields);
     const fullDescription = composeDescription(fields);
+    const governorate = stripBidiControls(fields.governorate).trim();
 
     const exit = await submitMutation.execute({
       authority: fields.authority,
       description: fullDescription,
       coordinates,
       ...(addressText !== undefined ? { addressText } : {}),
+      ...(governorate.length > 0 ? { governorate } : {}),
       citizenName: cleanCitizenName,
       nationalId: trimmedNid,
       files: attachments.map((item) => item.file),

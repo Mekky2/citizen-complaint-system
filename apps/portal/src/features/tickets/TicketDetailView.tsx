@@ -42,7 +42,7 @@ export function TicketDetailView({ ticketId }: TicketDetailViewProps) {
     if (detailQuery.data !== undefined) {
       return {
         kind: 'ready',
-        ticket: detailQuery.data,
+        data: detailQuery.data,
         operationalState: detailQuery.operationalState,
         isRefreshing: detailQuery.isRefreshing,
         ...(detailQuery.isError

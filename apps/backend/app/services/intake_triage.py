@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.complaint_agent.authorities import urgency_for_text
 from app.db import SessionLocal
+from app.domain.taxonomy import DEPARTMENT_METADATA
 from app.domain.types import CategoryKey, DepartmentKey
 from app.models.enums import Severity, TicketStatus
 from app.models.identity import User
@@ -18,7 +19,7 @@ from app.models.org import Department
 from app.models.ticket import Ticket, TicketStatusHistory
 from app.repositories.taxonomy import CategoryRepository
 from app.services.common import write_audit_log
-from app.services.mvp_shared import DEPARTMENT_METADATA, mask_pii
+from app.services.pii_masking import mask_pii
 from app.services.runtime import get_runtime
 
 logger = logging.getLogger(__name__)

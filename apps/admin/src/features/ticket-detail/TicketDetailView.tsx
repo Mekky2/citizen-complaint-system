@@ -4,7 +4,6 @@ import {
   AssignTeamSchema,
   adminPaths,
   type CategoryKey,
-  defineStaffAbility,
   type OperationalState,
   OverrideTriageSchema,
   RejectProofSchema,
@@ -12,6 +11,7 @@ import {
   type TeamId,
   type TicketId,
   TicketIdSchema,
+  UnauthorizedError,
 } from '@ccs/core';
 import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
 import { Effect } from 'effect';
@@ -28,10 +28,9 @@ import {
   overrideTriageEffect,
   rejectProofEffect,
   resolveAttachmentUrlsEffect,
-  signOutStaffEffect,
 } from '../../lib/staffClient';
-import { useStaffSessionCondition } from '../../lib/staffSession';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
+import { evaluateStaffGate, useStaffWorkspace } from '../../shared/staffWorkspace';
 import {
   formatAppErrorMessage,
   sortTicketsBySeverity,
@@ -47,24 +46,22 @@ export interface TicketDetailViewProps {
 
 export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   const router = useRouter();
-  const session = useStaffSessionCondition();
+  const workspace = useStaffWorkspace();
+  const { session, ability, accessToken } = workspace;
   const network = useNetworkCondition();
 
   const parsedId = TicketIdSchema.safeParse(rawTicketId);
   const ticketId = parsedId.success ? parsedId.data : undefined;
 
-  const ability = useMemo(
-    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
-    [session],
-  );
   const canReadTicket = ability.can('read', 'Ticket');
   const canReadQueue = ability.can('read', 'DepartmentQueue');
-  const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const detailState = useAsyncState(
     () => {
       if (accessToken === undefined || ticketId === undefined) {
-        throw new Error('Missing access token or valid ticket ID');
+        return Effect.fail(
+          new UnauthorizedError({ message: 'Missing access token or valid ticket ID' }),
+        );
       }
       return fetchTicketDetailEffect(accessToken, ticketId);
     },
@@ -75,7 +72,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   const queueTicketsState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing access token' }));
       }
       return fetchQueueTicketsEffect(accessToken, {});
     },
@@ -86,7 +83,7 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   const teamsState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing access token' }));
       }
       return fetchDepartmentTeamsEffect(accessToken);
     },
@@ -132,8 +129,6 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     }
   }, [detailState.data, teamsState.data]);
 
-  const signOutMutation = useMutationState(() => signOutStaffEffect());
-
   const overrideMutation = useMutationState(
     (
       input: {
@@ -144,7 +139,9 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
       signal,
     ) => {
       if (accessToken === undefined || ticketId === undefined) {
-        return Effect.fail(new Error('Missing staff session or ticket ID'));
+        return Effect.fail(
+          new UnauthorizedError({ message: 'Missing staff session or ticket ID' }),
+        );
       }
       return overrideTriageEffect(accessToken, ticketId, input, signal);
     },
@@ -152,35 +149,35 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
 
   const approveMutation = useMutationState((_input: undefined, signal) => {
     if (accessToken === undefined || ticketId === undefined) {
-      return Effect.fail(new Error('Missing staff session or ticket ID'));
+      return Effect.fail(new UnauthorizedError({ message: 'Missing staff session or ticket ID' }));
     }
     return approveTicketEffect(accessToken, ticketId, signal);
   });
 
   const dismissMutation = useMutationState((_input: undefined, signal) => {
     if (accessToken === undefined || ticketId === undefined) {
-      return Effect.fail(new Error('Missing staff session or ticket ID'));
+      return Effect.fail(new UnauthorizedError({ message: 'Missing staff session or ticket ID' }));
     }
     return dismissTicketEffect(accessToken, ticketId, signal);
   });
 
   const assignMutation = useMutationState((teamId: TeamId, signal) => {
     if (accessToken === undefined || ticketId === undefined) {
-      return Effect.fail(new Error('Missing staff session or ticket ID'));
+      return Effect.fail(new UnauthorizedError({ message: 'Missing staff session or ticket ID' }));
     }
     return assignTeamEffect(accessToken, ticketId, { team_id: teamId }, signal);
   });
 
   const confirmProofMutation = useMutationState((_input: undefined, signal) => {
     if (accessToken === undefined || ticketId === undefined) {
-      return Effect.fail(new Error('Missing staff session or ticket ID'));
+      return Effect.fail(new UnauthorizedError({ message: 'Missing staff session or ticket ID' }));
     }
     return confirmProofEffect(accessToken, ticketId, signal);
   });
 
   const rejectProofMutation = useMutationState((note: string, signal) => {
     if (accessToken === undefined || ticketId === undefined) {
-      return Effect.fail(new Error('Missing staff session or ticket ID'));
+      return Effect.fail(new UnauthorizedError({ message: 'Missing staff session or ticket ID' }));
     }
     return rejectProofEffect(accessToken, ticketId, { note }, signal);
   });
@@ -191,12 +188,6 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     },
     [router],
   );
-
-  const handleSignOut = useCallback(() => {
-    void signOutMutation.execute(undefined).then(() => {
-      router.replace(adminPaths.login());
-    });
-  }, [signOutMutation, router]);
 
   const refreshDetailAndQueue = useCallback(() => {
     detailState.refresh();
@@ -290,21 +281,9 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
     [queueTicketsState.data],
   );
 
-  if (session.status === 'loading') {
-    return <StaffGateRendition mode="loading" />;
-  }
-  if (session.status === 'unauthenticated') {
-    return <StaffGateRendition mode="unauthenticated" />;
-  }
-  if (session.status === 'error') {
-    return (
-      <StaffGateRendition
-        mode="error"
-        message={session.message}
-        errorDetails={toDevErrorDetails(session.error)}
-        onRetry={session.reloadSession}
-      />
-    );
+  const gate = evaluateStaffGate(session);
+  if (gate.kind === 'blocked') {
+    return gate.node;
   }
   if (!canReadTicket) {
     const canReadMaintenance = ability.can('read', 'MaintenanceTask');
@@ -404,10 +383,10 @@ export function TicketDetailView({ rawTicketId }: TicketDetailViewProps) {
   return (
     <TicketDetailRendition
       ability={ability}
-      profile={session.profile}
+      profile={gate.session.profile}
       isOnline={network.isOnline}
-      signingOut={signOutMutation.isLoading}
-      onSignOut={handleSignOut}
+      signingOut={workspace.signingOut}
+      onSignOut={workspace.onSignOut}
       ticket={detailState.data}
       queueTickets={sortedQueueTickets}
       onSelectTicket={handleSelectTicket}

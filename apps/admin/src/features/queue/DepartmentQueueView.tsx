@@ -2,22 +2,18 @@
 
 import {
   adminPaths,
-  defineStaffAbility,
   type InteractiveStatus,
   type OperationalState,
   type SeverityLevel,
+  UnauthorizedError,
   type VisibleQueueStatus,
 } from '@ccs/core';
-import { useAsyncState, useMutationState, useNetworkCondition } from '@ccs/core/react';
-import { useRouter } from 'next/navigation';
+import { useAsyncState, useNetworkCondition } from '@ccs/core/react';
+import { Effect } from 'effect';
 import { useCallback, useMemo, useState } from 'react';
-import {
-  fetchQueueStatsEffect,
-  fetchQueueTicketsEffect,
-  signOutStaffEffect,
-} from '../../lib/staffClient';
-import { useStaffSessionCondition } from '../../lib/staffSession';
+import { fetchQueueStatsEffect, fetchQueueTicketsEffect } from '../../lib/staffClient';
 import { StaffGateRendition } from '../../shared/StaffGateRendition';
+import { evaluateStaffGate, useStaffWorkspace } from '../../shared/staffWorkspace';
 import {
   formatAppErrorMessage,
   sortTicketsBySeverity,
@@ -27,24 +23,19 @@ import {
 import { DepartmentQueueRendition } from './DepartmentQueueRendition';
 
 export function DepartmentQueueView() {
-  const router = useRouter();
-  const session = useStaffSessionCondition();
+  const workspace = useStaffWorkspace();
+  const { session, ability, accessToken } = workspace;
   const network = useNetworkCondition();
 
   const [statusFilter, setStatusFilter] = useState<VisibleQueueStatus | 'ALL'>('ALL');
   const [severityFilter, setSeverityFilter] = useState<SeverityLevel | 'ALL'>('ALL');
 
-  const ability = useMemo(
-    () => defineStaffAbility(session.status === 'authenticated' ? session.profile : null),
-    [session],
-  );
   const canReadQueue = ability.can('read', 'DepartmentQueue');
-  const accessToken = session.status === 'authenticated' ? session.accessToken : undefined;
 
   const statsState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing staff access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing staff access token' }));
       }
       return fetchQueueStatsEffect(accessToken);
     },
@@ -55,7 +46,7 @@ export function DepartmentQueueView() {
   const ticketsState = useAsyncState(
     () => {
       if (accessToken === undefined) {
-        throw new Error('Missing staff access token');
+        return Effect.fail(new UnauthorizedError({ message: 'Missing staff access token' }));
       }
       return fetchQueueTicketsEffect(accessToken, {
         status: statusFilter,
@@ -65,14 +56,6 @@ export function DepartmentQueueView() {
     [accessToken, statusFilter, severityFilter],
     { enabled: canReadQueue && accessToken !== undefined },
   );
-
-  const signOutMutation = useMutationState(() => signOutStaffEffect());
-
-  const handleSignOut = useCallback(() => {
-    void signOutMutation.execute(undefined).then(() => {
-      router.replace(adminPaths.login());
-    });
-  }, [signOutMutation, router]);
 
   const handleRefresh = useCallback(() => {
     statsState.refresh();
@@ -84,21 +67,9 @@ export function DepartmentQueueView() {
     [ticketsState.data],
   );
 
-  if (session.status === 'loading') {
-    return <StaffGateRendition mode="loading" />;
-  }
-  if (session.status === 'unauthenticated') {
-    return <StaffGateRendition mode="unauthenticated" />;
-  }
-  if (session.status === 'error') {
-    return (
-      <StaffGateRendition
-        mode="error"
-        message={session.message}
-        errorDetails={toDevErrorDetails(session.error)}
-        onRetry={session.reloadSession}
-      />
-    );
+  const gate = evaluateStaffGate(session);
+  if (gate.kind === 'blocked') {
+    return gate.node;
   }
   if (!canReadQueue) {
     const canReadMaintenance = ability.can('read', 'MaintenanceTask');
@@ -131,10 +102,10 @@ export function DepartmentQueueView() {
 
   return (
     <DepartmentQueueRendition
-      profile={session.profile}
+      profile={gate.session.profile}
       isOnline={network.isOnline}
-      signingOut={signOutMutation.isLoading}
-      onSignOut={handleSignOut}
+      signingOut={workspace.signingOut}
+      onSignOut={workspace.onSignOut}
       stats={statsState.data}
       statsLoading={statsState.isBootstrapping}
       statsError={

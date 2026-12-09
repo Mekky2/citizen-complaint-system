@@ -2,8 +2,9 @@
 (database/init/03_tables.sql, sections 2-3)."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Text, UniqueConstraint, text
+from sqlalchemy import DateTime, ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,6 +23,7 @@ class MaintenanceTeam(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "maintenance_teams"
     __table_args__ = (
         UniqueConstraint("department_id", "name", name="maintenance_teams_dept_name_unique"),
+        Index("idx_maintenance_teams_department_id", "department_id"),
     )
 
     department_id: Mapped[uuid.UUID] = mapped_column(
@@ -34,6 +36,7 @@ class MaintenanceTeam(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
 
 class MaintenanceTeamMember(Base):
     __tablename__ = "maintenance_team_members"
+    __table_args__ = (Index("idx_maintenance_team_members_user_id", "user_id"),)
 
     team_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("maintenance_teams.id", ondelete="CASCADE"), primary_key=True
@@ -41,7 +44,7 @@ class MaintenanceTeamMember(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    created_at: Mapped["object"] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
 
@@ -50,6 +53,7 @@ class MaintenanceTeamMember(Base):
 
 class Category(Base, UUIDPKMixin, TimestampMixin, UpdatedAtMixin):
     __tablename__ = "categories"
+    __table_args__ = (Index("idx_categories_default_department_id", "default_department_id"),)
 
     name: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     default_department_id: Mapped[uuid.UUID | None] = mapped_column(

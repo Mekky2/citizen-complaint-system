@@ -12,7 +12,7 @@ from app.domain.types import (
     DepartmentKey,
     TicketLifecycleStatus,
 )
-from app.services.mvp_shared import strip_bidi_controls, validate_egyptian_national_id
+from app.domain.validation import strip_bidi_controls, validate_egyptian_national_id
 
 
 class CategoryOptionOut(BaseModel):
@@ -60,6 +60,7 @@ class ComplaintLocationIn(BaseModel):
     lat: float = Field(ge=-90.0, le=90.0)
     lon: float = Field(ge=-180.0, le=180.0)
     address_text: str | None = None
+    governorate: str | None = None
 
     @field_validator("address_text")
     @classmethod

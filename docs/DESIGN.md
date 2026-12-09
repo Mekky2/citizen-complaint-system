@@ -141,7 +141,7 @@ The palette is rooted in institutional integrity and architectural warmth, tradi
 - **Secondary (`#6F8F83`)**: Sage green. Deployed for secondary controls, supporting data visualizations, active tab outlines, and low-contrast icon badges.
 - **Tertiary Surface (`#ECE9DF`)**: Warm beige. Applied to sunken containers, table headers, filter bars, and card headers to ground data without heavy lines.
 - **Neutral Dark (`#263333`)**: Text charcoal. Provides deep optical contrast for body typography and values without the severe glare of pure `#000000`.
-- **Neutral Muted (`#718080`)**: Secondary labels, metadata timestamps, table pagination counters, and breadcrumb dividers.
+- **Neutral Muted (`#5C6A6A`)**: Secondary labels, metadata timestamps, table pagination counters, and breadcrumb dividers. Contrast-safe (≥ 4.5:1) on canvas, elevated, and muted surfaces per WCAG 2 AA.
 - **Subtle Border (`#DDE1DC`)**: Hairline boundary strokes across cards, dividers, and contextual sidebars.
 - **Canvas Base (`#F7F5EF`)**: Warm ivory foundation preventing visual fatigue across multi-monitor control room shifts.
 - **Elevated Surface (`#FFFFFF`)**: Pure crisp surface for interactive cards, flyouts, and modal windows.
@@ -212,7 +212,7 @@ The design system leverages balanced, measured curvature (`roundedness: 2`, corr
 
 ### Data Tables
 - **Container**: White surface with 12px rounded borders and 1px `#DDE1DC` frame.
-- **Header Row**: `#ECE9DF` background, uppercase `Noto Sans` SemiBold 12px labels in `#718080`, text aligned strictly right.
+- **Header Row**: `#ECE9DF` background, uppercase `Noto Sans` SemiBold 12px labels in `#5C6A6A`, text aligned strictly right.
 - **Body Rows**: 48px height, alternating transparent and subtle `#FAF9F5` row tint. 1px bottom border in `#ECE9DF`. Hover state highlights with `#F2EFE7`.
 - **Cell Content**: Numeric values set with tabular digits. Right-aligned text; action icons left-aligned at row terminus.
 
