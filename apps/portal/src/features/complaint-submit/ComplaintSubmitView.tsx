@@ -18,7 +18,7 @@ import { TAXONOMY_LIST } from '@ccs/core/taxonomy';
 import { type InteractiveStatus, isDepartmentKey, type Locale } from '@ccs/core/types';
 import type { AppFileRejection, AppFileWithPath } from '@ccs/ui/adaptive';
 import { Effect, Exit } from 'effect';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchDepartmentsEffect,
   submitComplaintEffect,
@@ -205,6 +205,13 @@ export function ComplaintSubmitView() {
     setTouched((prev) => ({ ...prev, [field]: true }));
   };
 
+  // Stable identity: an inline arrow here re-renders MapPinPicker on every
+  // keystroke and re-triggers its GPS auto-locate effect (watchPosition churn).
+  const handleCoordinatesChange = useCallback((coords: MapCoordinates): void => {
+    setTouched((prev) => ({ ...prev, location: true }));
+    setCoordinates(coords);
+  }, []);
+
   const handleDropFiles = (dropped: AppFileWithPath[]): void => {
     setAttachmentError(undefined);
     const remainingSlots = 5 - attachments.length;
@@ -361,10 +368,7 @@ export function ComplaintSubmitView() {
       dropzoneStatus={dropzoneStatus}
       onFieldChange={handleFieldChange}
       onFieldBlur={handleFieldBlur}
-      onCoordinatesChange={(coords) => {
-        setTouched((prev) => ({ ...prev, location: true }));
-        setCoordinates(coords);
-      }}
+      onCoordinatesChange={handleCoordinatesChange}
       onDropFiles={handleDropFiles}
       onRejectFiles={handleRejectFiles}
       onRemoveAttachment={handleRemoveAttachment}

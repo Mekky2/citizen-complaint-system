@@ -78,22 +78,26 @@ function createPinIcon(): L.DivIcon {
 }
 
 function RecenterOnChange({
-  position,
+  lat,
+  lon,
   accuracy,
   animate,
 }: {
-  readonly position: readonly [number, number] | null;
+  readonly lat: number | null;
+  readonly lon: number | null;
   readonly accuracy: number | null;
   readonly animate: boolean;
 }) {
   const map = useMap();
 
+  // Depend on primitive lat/lon (not a tuple/array identity). The parent
+  // re-renders on every form keystroke, so an array-derived dependency would
+  // re-run this effect and call fitBounds/flyTo on each character typed.
   useEffect(() => {
-    if (!position) {
+    if (lat === null || lon === null) {
       return;
     }
-    const [lat, lon] = position;
-    if (accuracy && accuracy > 8) {
+    if (accuracy !== null && accuracy > 8) {
       const bounds = L.latLng(lat, lon).toBounds(accuracy * 2.6);
       map.fitBounds(bounds, { maxZoom: MAX_ZOOM - 1, animate });
       if (map.getZoom() < 15) {
@@ -104,7 +108,7 @@ function RecenterOnChange({
     } else {
       map.setView([lat, lon], Math.max(map.getZoom(), 16));
     }
-  }, [position, accuracy, animate, map]);
+  }, [lat, lon, accuracy, animate, map]);
 
   return null;
 }
@@ -248,10 +252,16 @@ export default function MapPinPicker({
     commitCoordinates(lat, lon);
   };
 
-  const centerTuple: [number, number] = value
-    ? [value.lat, value.lon]
-    : [CAIRO_CENTER[0], CAIRO_CENTER[1]];
-  const positionTuple: [number, number] | null = value ? [value.lat, value.lon] : null;
+  // Keep tuple identities stable across unrelated re-renders (e.g. typing in
+  // sibling form fields) so Marker/Circle do not thrash on every keystroke.
+  const centerTuple = useMemo<[number, number]>(
+    () => (value ? [value.lat, value.lon] : [CAIRO_CENTER[0], CAIRO_CENTER[1]]),
+    [value],
+  );
+  const positionTuple = useMemo<[number, number] | null>(
+    () => (value ? [value.lat, value.lon] : null),
+    [value],
+  );
   const accuracyLevel = accuracy !== null ? getAccuracyLevel(accuracy) : null;
 
   const accuracyLabel =
@@ -368,7 +378,12 @@ export default function MapPinPicker({
             />
           ) : null}
 
-          <RecenterOnChange position={positionTuple} accuracy={accuracy} animate={interactive} />
+          <RecenterOnChange
+            lat={value?.lat ?? null}
+            lon={value?.lon ?? null}
+            accuracy={accuracy}
+            animate={interactive}
+          />
         </MapContainer>
       </div>
 
